@@ -13,25 +13,38 @@ export const routes: Routes = [
       import('./domains/auth/presentation/login/login.page').then((m) => m.LoginPage)
   },
   {
-    path: 'shipments',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./domains/shipments/presentation/pages/shipments-placeholder.page').then(
-        (m) => m.ShipmentsPlaceholderPage
-      )
-  },
-  {
-    path: 'reports',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./domains/reports/presentation/pages/reports-placeholder.page').then(
-        (m) => m.ReportsPlaceholderPage
-      )
-  },
-  {
     path: '',
-    pathMatch: 'full',
-    redirectTo: 'login'
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./shared/ui/app-shell/app-shell.component').then((m) => m.AppShellComponent),
+    children: [
+      {
+        path: 'tracking',
+        loadComponent: () =>
+          import('./domains/shipments/presentation/pages/tracking/tracking.page').then(
+            (m) => m.TrackingPage
+          )
+      },
+      {
+        path: 'shipments',
+        loadComponent: () =>
+          import('./domains/shipments/presentation/pages/shipments-placeholder.page').then(
+            (m) => m.ShipmentsPlaceholderPage
+          )
+      },
+      {
+        path: 'reports',
+        loadComponent: () =>
+          import('./domains/reports/presentation/pages/reports-placeholder.page').then(
+            (m) => m.ReportsPlaceholderPage
+          )
+      },
+      {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: 'tracking'
+      }
+    ]
   },
   {
     path: '**',

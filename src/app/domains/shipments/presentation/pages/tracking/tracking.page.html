@@ -1,0 +1,615 @@
+<div class="mx-auto w-full max-w-[1280px] px-6">
+  @if (trackingStore.errorCarga(); as error) {
+    <div
+      role="alert"
+      class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F2C8CC] bg-[#FDF1F2] px-5 py-3.5 text-sm text-[var(--color-danger)]"
+    >
+      <span>{{ error }}</span>
+      <button
+        type="button"
+        (click)="trackingStore.cargarEnvios()"
+        class="cursor-pointer rounded-full border border-[#F2C8CC] bg-white px-4 py-1.5 text-xs font-semibold text-[var(--color-danger)] transition hover:bg-[#FDF1F2]"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Resumen Operativo de Agencia -->
+  <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label="Indicadores de agencia">
+    <div class="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-5 py-4">
+      <p class="text-xs font-semibold text-[var(--color-muted)]">Remesas registradas</p>
+      <p class="mt-1 font-[var(--font-display)] text-2xl font-extrabold tabular-nums text-[var(--color-ink)]">
+        {{ trackingStore.resumenAgencia().totalEnvios }}
+      </p>
+    </div>
+    <div class="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-5 py-4">
+      <p class="text-xs font-semibold text-[var(--color-muted)]">En operación</p>
+      <p class="mt-1 font-[var(--font-display)] text-2xl font-extrabold tabular-nums text-[var(--color-brand)]">
+        {{ trackingStore.resumenAgencia().enProceso }}
+      </p>
+    </div>
+    <div class="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-5 py-4">
+      <p class="text-xs font-semibold text-[var(--color-muted)]">Entregadas</p>
+      <p class="mt-1 font-[var(--font-display)] text-2xl font-extrabold tabular-nums text-[var(--color-success)]">
+        {{ trackingStore.resumenAgencia().entregados }}
+      </p>
+    </div>
+    <div class="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-5 py-4">
+      <p class="text-xs font-semibold text-[var(--color-muted)]">Facturación acumulada</p>
+      <p class="mt-1 font-[var(--font-display)] text-2xl font-extrabold tabular-nums text-[var(--color-ink)]">
+        {{ trackingStore.resumenAgencia().totalFacturadoCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+      </p>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 gap-7 lg:grid-cols-12">
+    <!-- Mapa Editorial de Colombia (8 cols) -->
+    <section class="lg:col-span-8">
+      <app-colombia-map
+        [modo]="modoMapa()"
+        [ciudadOrigen]="envio()?.ciudadOrigen ?? null"
+        [ciudadDestino]="envio()?.ciudadDestino ?? null"
+      />
+    </section>
+
+    <!-- Columna Derecha Apilada (4 cols): 3 Widgets -->
+    <div class="flex flex-col gap-4 lg:col-span-4">
+      <!-- 1. Widget Reloj Operativo Mejorado (sin hora digital arriba, muestra nombre de usuario) -->
+      <section
+        class="relative flex min-h-[156px] items-center justify-between overflow-hidden rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-5"
+      >
+        <div class="relative z-10 flex max-w-[60%] flex-col justify-between gap-1.5">
+          <span
+            class="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--color-canvas)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-muted)]"
+          >
+            <span class="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]"></span>
+            {{ envio() ? 'Envío activo' : 'Operador activo' }}
+          </span>
+
+          <!-- Nombre de usuario en lugar del tiempo -->
+          <div
+            class="truncate font-[var(--font-display)] text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-[var(--color-ink)]"
+            [title]="nombreMostrar()"
+          >
+            {{ nombreMostrar() }}
+          </div>
+
+          @if (envio(); as item) {
+            <p class="truncate text-[12px] font-semibold text-[var(--color-muted)]">
+              {{
+                trackingStore.etapaActiva() === 'Entregado'
+                  ? 'Entregado en ' + item.ciudadDestino
+                  : 'Guía #' + item.numeroRemesa + ' · ' + item.ciudadOrigen + ' → ' + item.ciudadDestino
+              }}
+            </p>
+            <button
+              type="button"
+              (click)="verPanoramaAgencia()"
+              class="mt-0.5 w-fit cursor-pointer text-[11.5px] font-semibold text-[var(--color-brand)] underline underline-offset-4 hover:text-[var(--color-brand-dark)]"
+            >
+              Ver todos los envíos
+            </button>
+          } @else if (trackingStore.envioMasProntoAEntregar(); as pronto) {
+            <p class="truncate text-[12px] font-semibold text-[var(--color-muted)]">
+              Próximo: #{{ pronto.numeroRemesa }} · {{ pronto.ciudadDestino }}
+            </p>
+            <button
+              type="button"
+              (click)="seleccionarEnvio(pronto.numeroRemesa)"
+              class="mt-0.5 w-fit cursor-pointer text-[11.5px] font-semibold text-[var(--color-brand)] underline underline-offset-4 hover:text-[var(--color-brand-dark)]"
+            >
+              Inspeccionar este envío
+            </button>
+          } @else {
+            <p class="text-[12px] font-semibold text-[var(--color-muted)]">
+              Sin envíos pendientes por entregar
+            </p>
+          }
+        </div>
+
+        <!-- Reloj Analógico Refinado -->
+        <div class="relative h-[118px] w-[118px] shrink-0">
+          <svg
+            viewBox="0 0 200 200"
+            class="h-full w-full drop-shadow-[0_6px_14px_rgba(24,25,28,0.12)]"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="trk-bezel-v2" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFFFFF" />
+                <stop offset="55%" stop-color="#E2E5EB" />
+                <stop offset="100%" stop-color="#AEB5C2" />
+              </linearGradient>
+              <radialGradient id="trk-dial-bg" cx="50%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#FFFFFF" />
+                <stop offset="100%" stop-color="#F4F6FA" />
+              </radialGradient>
+            </defs>
+            <circle cx="100" cy="100" r="96" fill="url(#trk-bezel-v2)" />
+            <circle cx="100" cy="100" r="87" fill="url(#trk-dial-bg)" />
+            <circle cx="100" cy="100" r="76" fill="none" stroke="#E4E7ED" stroke-width="1.2" stroke-dasharray="3 4" />
+            @for (marca of marcasReloj; track $index) {
+              <line
+                [attr.x1]="marca.x1"
+                [attr.y1]="marca.y1"
+                [attr.x2]="marca.x2"
+                [attr.y2]="marca.y2"
+                [attr.stroke]="marca.principal ? '#18191C' : '#C2C7D0'"
+                [attr.stroke-width]="marca.principal ? 2.6 : 1.4"
+                stroke-linecap="round"
+              />
+            }
+            <g fill="#1E1F22" font-size="14" font-weight="800" text-anchor="middle" dominant-baseline="central">
+              <text x="100" y="42">12</text>
+              <text x="158" y="100">3</text>
+              <text x="100" y="158">6</text>
+              <text x="42" y="100">9</text>
+            </g>
+            <line
+              [attr.transform]="angulosReloj().hora"
+              x1="100"
+              y1="100"
+              x2="100"
+              y2="58"
+              stroke="#18191C"
+              stroke-width="5.4"
+              stroke-linecap="round"
+            />
+            <line
+              [attr.transform]="angulosReloj().minuto"
+              x1="100"
+              y1="100"
+              x2="100"
+              y2="40"
+              stroke="#2D3036"
+              stroke-width="3.6"
+              stroke-linecap="round"
+            />
+            <line
+              [attr.transform]="angulosReloj().segundo"
+              x1="100"
+              y1="118"
+              x2="100"
+              y2="32"
+              stroke="#2F62B5"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+            <circle cx="100" cy="100" r="6" fill="#2F62B5" />
+            <circle cx="100" cy="100" r="2.2" fill="#FFFFFF" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- 2. Widget Coordinación de Agencia / Caja de Entrega + Accesos Rápidos -->
+      <section
+        class="flex flex-col justify-between gap-3.5 rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-5"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex min-w-0 items-center gap-3">
+            <!-- Ilustración SVG de Caja de Entrega -->
+            <div
+              class="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-canvas)]"
+            >
+              <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
+                <ellipse cx="32" cy="54" rx="22" ry="5" fill="#C4AD93" opacity="0.35" />
+                <!-- Tapa superior -->
+                <polygon points="32,8 56,19 32,30 8,19" fill="#E3BC91" />
+                <!-- Cara izquierda -->
+                <polygon points="8,19 32,30 32,54 8,43" fill="#CFA173" />
+                <!-- Cara derecha -->
+                <polygon points="32,30 56,19 56,43 32,54" fill="#BA8B5C" />
+                <!-- Cinta adhesiva azul -->
+                <polygon points="20,13.5 26,11 44,20 38,22.5" fill="#2F62B5" />
+                <polygon points="20,24.5 26,27.2 26,37 20,34.3" fill="#2F62B5" />
+                <!-- Etiqueta blanca de envío -->
+                <polygon points="39,34 51,28.5 51,36 39,41.5" fill="#FFFFFF" />
+                <!-- Código / sello naranja -->
+                <polygon points="41,36.5 47,33.7 47,35.5 41,38.3" fill="#E54522" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h2 class="truncate font-[var(--font-display)] text-[15.5px] font-bold text-[var(--color-ink)]">
+                {{
+                  envio()
+                    ? (trackingStore.detalleActivo()?.remitente?.nombreCompleto ?? 'Guía #' + envio()?.numeroRemesa)
+                    : 'Agencia de Envíos'
+                }}
+              </h2>
+              <p class="truncate text-[12px] font-semibold text-[var(--color-muted)]">
+                {{
+                  envio()
+                    ? 'Remitente · Corredor Nacional'
+                    : trackingStore.resumenAgencia().enProceso + ' envíos en curso'
+                }}
+              </p>
+            </div>
+          </div>
+          <span
+            class="inline-flex shrink-0 items-center rounded-full bg-[#FEF6E6] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#9A6300]"
+          >
+            ★ 4.9
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <a
+            routerLink="/reports"
+            class="inline-flex items-center justify-center rounded-full bg-[var(--color-ink)] px-3.5 py-2 text-[12.5px] font-semibold text-white transition hover:opacity-90"
+          >
+            Administración
+          </a>
+          <a
+            routerLink="/shipments"
+            class="inline-flex items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2 text-[12.5px] font-semibold text-[var(--color-ink)] transition hover:border-[var(--color-ink)]"
+          >
+            + Nuevo Envío
+          </a>
+        </div>
+      </section>
+
+      <!-- 3. Nuevo Widget: Reporte Gráfico de Estado Operativo -->
+      <section
+        class="flex flex-col justify-between gap-3 rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-5"
+        aria-label="Reporte gráfico de estado operativo"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-[var(--font-display)] text-[14.5px] font-bold text-[var(--color-ink)]">
+              Estado operativo
+            </h3>
+            <p class="text-[11.5px] font-semibold text-[var(--color-muted)]">
+              Rendimiento de entregas de la agencia
+            </p>
+          </div>
+          <span
+            class="rounded-full bg-[#EAF6F0] px-2.5 py-1 text-[12px] font-extrabold tabular-nums text-[var(--color-success)]"
+          >
+            {{ metricasGrafico().porcentajeEntregados | number: '1.0-0' }}%
+          </span>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <!-- Gráfico de Dona SVG -->
+          <div class="relative h-[74px] w-[74px] shrink-0">
+            <svg viewBox="0 0 100 100" class="h-full w-full -rotate-90" aria-hidden="true">
+              <circle cx="50" cy="50" r="38" fill="none" stroke="var(--color-canvas)" stroke-width="12" />
+              <!-- En operación (Brand) -->
+              <circle
+                cx="50"
+                cy="50"
+                r="38"
+                fill="none"
+                stroke="var(--color-brand)"
+                stroke-width="12"
+                [attr.stroke-dasharray]="metricasGrafico().dasharrayEnProceso"
+                [attr.stroke-dashoffset]="metricasGrafico().dashoffsetEnProceso"
+                stroke-linecap="round"
+                class="transition-all duration-500"
+              />
+              <!-- Entregadas (Success) -->
+              <circle
+                cx="50"
+                cy="50"
+                r="38"
+                fill="none"
+                stroke="var(--color-success)"
+                stroke-width="12"
+                [attr.stroke-dasharray]="metricasGrafico().dasharrayEntregados"
+                stroke-dashoffset="0"
+                stroke-linecap="round"
+                class="transition-all duration-500"
+              />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span class="font-[var(--font-display)] text-[14px] font-extrabold leading-none tabular-nums text-[var(--color-ink)]">
+                {{ trackingStore.resumenAgencia().totalEnvios }}
+              </span>
+              <span class="text-[9px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+                total
+              </span>
+            </div>
+          </div>
+
+          <!-- Leyenda y barras de progreso -->
+          <div class="flex flex-1 flex-col gap-2.5">
+            <div>
+              <div class="mb-1 flex items-center justify-between text-[11.5px] font-semibold">
+                <span class="flex items-center gap-1.5 text-[var(--color-muted)]">
+                  <span class="h-2 w-2 rounded-full bg-[var(--color-success)]"></span>
+                  Entregadas
+                </span>
+                <span class="tabular-nums text-[var(--color-ink)]">
+                  {{ trackingStore.resumenAgencia().entregados }}
+                  ({{ metricasGrafico().porcentajeEntregados | number: '1.0-0' }}%)
+                </span>
+              </div>
+              <div class="h-2 w-full overflow-hidden rounded-full bg-[var(--color-canvas)]">
+                <div
+                  class="h-full rounded-full bg-[var(--color-success)] transition-all duration-500"
+                  [style.width.%]="metricasGrafico().porcentajeEntregados"
+                ></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="mb-1 flex items-center justify-between text-[11.5px] font-semibold">
+                <span class="flex items-center gap-1.5 text-[var(--color-muted)]">
+                  <span class="h-2 w-2 rounded-full bg-[var(--color-brand)]"></span>
+                  En operación
+                </span>
+                <span class="tabular-nums text-[var(--color-ink)]">
+                  {{ trackingStore.resumenAgencia().enProceso }}
+                  ({{ metricasGrafico().porcentajeEnProceso | number: '1.0-0' }}%)
+                </span>
+              </div>
+              <div class="h-2 w-full overflow-hidden rounded-full bg-[var(--color-canvas)]">
+                <div
+                  class="h-full rounded-full bg-[var(--color-brand)] transition-all duration-500"
+                  [style.width.%]="metricasGrafico().porcentajeEnProceso"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Fila Inferior: Carga, Sin Envíos, Bandeja de Selección o Detalle Bento -->
+    @if (trackingStore.cargandoLista()) {
+      <section
+        class="flex items-center justify-between rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-7 lg:col-span-12"
+      >
+        <p class="text-sm font-medium text-[var(--color-muted)]">
+          Consultando remesas registradas en la plataforma...
+        </p>
+      </section>
+    } @else if (trackingStore.envios().length === 0) {
+      <section
+        class="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-7 lg:col-span-12"
+      >
+        <div>
+          <h3 class="font-[var(--font-display)] text-lg font-bold text-[var(--color-ink)]">
+            No hay envíos para mostrar
+          </h3>
+          <p class="mt-1 text-sm text-[var(--color-muted)]">
+            Registra el primer envío de la agencia para generar la remesa consecutiva 1000001 y monitorear su recorrido.
+          </p>
+        </div>
+        <a
+          routerLink="/shipments"
+          class="inline-flex items-center justify-center rounded-full bg-[var(--color-brand)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-dark)]"
+        >
+          + Registrar primer envío
+        </a>
+      </section>
+    } @else if (!envio()) {
+      <!-- Bandeja Operativa de Agencia (sin envío seleccionado aún) -->
+      <section
+        class="rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-7 lg:col-span-12"
+      >
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-[var(--font-display)] text-lg font-bold text-[var(--color-ink)]">
+              Selecciona un envío para mostrar
+            </h3>
+            <p class="mt-0.5 text-sm text-[var(--color-muted)]">
+              Haz clic en cualquiera de las remesas activas de tu agencia para ver su ruta, paquete, seguimiento y etiqueta.
+            </p>
+          </div>
+          <span class="rounded-full bg-[var(--color-canvas)] px-3 py-1 text-xs font-semibold text-[var(--color-muted)]">
+            {{ trackingStore.envios().length }} remesas disponibles
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+          @for (item of trackingStore.envios(); track item.numeroRemesa) {
+            @let etapaItem = trackingStore.obtenerEtapa(item.numeroRemesa);
+            <button
+              type="button"
+              (click)="seleccionarEnvio(item.numeroRemesa)"
+              class="flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-canvas)]/55 p-4 text-left transition hover:border-[var(--color-brand)] hover:bg-[var(--color-surface)]"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-sm font-bold text-[var(--color-ink)]">
+                  #{{ item.numeroRemesa }}
+                </span>
+                <span
+                  class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                  [class.bg-[#EAF6F0]]="etapaItem === 'Entregado'"
+                  [class.text-[var(--color-success)]]="etapaItem === 'Entregado'"
+                  [class.bg-[#EAF0FA]]="etapaItem !== 'Entregado'"
+                  [class.text-[var(--color-brand)]]="etapaItem !== 'Entregado'"
+                >
+                  {{ etapaItem }}
+                </span>
+              </div>
+
+              <div class="text-sm font-bold text-[var(--color-ink)]">
+                {{ item.ciudadOrigen }} → {{ item.ciudadDestino }}
+              </div>
+
+              <div class="flex items-center justify-between border-t border-[var(--color-line)] pt-2.5 text-xs text-[var(--color-muted)] tabular-nums">
+                <span>{{ item.pesoKg | number: '1.1-2' }} kg · {{ item.volumenM3 | number: '1.3-3' }} m³</span>
+                <span class="font-bold text-[var(--color-ink)]">
+                  {{ item.totalPagadoCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+                </span>
+              </div>
+            </button>
+          }
+        </div>
+      </section>
+    } @else {
+      <!-- Detalle Bento del envío seleccionado -->
+      @let activo = envio()!;
+
+      <!-- 1. Tarjeta Paquete (4 cols) -->
+      <section class="flex min-h-[235px] flex-col justify-between border-t border-[var(--color-ink)] pt-4 lg:col-span-4">
+        <div class="flex items-center justify-between">
+          <span class="text-[15px] font-extrabold text-[var(--color-ink)]">Paquete</span>
+          <span class="rounded-full bg-[var(--color-canvas)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--color-muted)]">
+            {{ activo.volumenM3 | number: '1.3-3' }} m³
+          </span>
+        </div>
+
+        <div class="mt-3 flex items-end justify-between gap-2">
+          <div>
+            <div class="flex items-baseline gap-1.5">
+              <span class="font-[var(--font-display)] text-[40px] font-extrabold leading-none text-[var(--color-ink)]">
+                1
+              </span>
+              <span class="text-sm font-bold text-[var(--color-muted)]">artículo</span>
+            </div>
+            <p class="mt-1.5 text-[15px] font-bold tabular-nums text-[var(--color-muted)]">
+              {{ activo.pesoKg | number: '1.2-2' }} kg
+            </p>
+            <p class="mt-0.5 text-[12.5px] tabular-nums text-[var(--color-subtle)]">
+              Decl: {{ activo.valorDeclaradoCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+            </p>
+            <span
+              class="mt-2.5 inline-flex items-center rounded-full bg-[#EAF6F0] px-2.5 py-1 text-xs font-semibold text-[var(--color-success)]"
+            >
+              ✓ Intacto
+            </span>
+          </div>
+
+          <svg viewBox="0 0 200 165" width="146" class="-mb-1.5 -mr-1.5 shrink-0" aria-hidden="true">
+            <ellipse cx="104" cy="144" rx="68" ry="14" fill="#C4AD93" opacity="0.32" />
+            <polygon points="100,22 178,50 100,82 22,50" fill="#E3BC91" />
+            <polygon points="22,50 100,82 100,146 22,114" fill="#CFA173" />
+            <polygon points="100,82 178,50 178,114 100,146" fill="#BA8B5C" />
+            <polygon points="62,36 78,30 140,56 124,62" fill="#2F62B5" />
+            <polygon points="62,67 78,73 78,94 62,88" fill="#E54522" />
+            <polygon points="48,47 74,38 92,45 66,54" fill="#FFFFFF" />
+            <g transform="translate(36, 90) skewY(22)">
+              <text x="0" y="12" fill="#4A331F" font-size="12" font-weight="800">INTER</text>
+              <text x="0" y="21" fill="#6E4E31" font-size="6.5" font-weight="700">RAPIDÍSIMO</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 2. Tarjeta Seguimiento (4 cols) -->
+      <section
+        class="flex min-h-[235px] flex-col justify-between rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-7 lg:col-span-4"
+      >
+        <div class="mb-2.5 flex items-center justify-between">
+          <span class="text-[15px] font-extrabold text-[var(--color-ink)]">Seguimiento</span>
+          <button
+            type="button"
+            (click)="avanzarEtapa()"
+            class="cursor-pointer rounded-full bg-[var(--color-canvas)] px-3 py-1 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-line)]"
+          >
+            Avanzar estado
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          @for (etapa of etapas; track etapa; let i = $index) {
+            @let completado = i < indiceEtapaActual() || (i === 3 && indiceEtapaActual() === 3);
+            @let enCurso = i === indiceEtapaActual() && indiceEtapaActual() < 3;
+            <button
+              type="button"
+              (click)="seleccionarEtapa(etapa)"
+              class="flex cursor-pointer items-center justify-between gap-2.5 border-b border-[var(--color-line)] py-2 text-left transition last:border-b-0 hover:text-[var(--color-brand)]"
+            >
+              <div class="flex items-center gap-3">
+                @if (completado) {
+                  <span
+                    class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-success)] text-[11px] font-bold text-white"
+                  >
+                    ✓
+                  </span>
+                } @else if (enCurso) {
+                  <span
+                    class="inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-[var(--color-brand)] bg-white"
+                  >
+                    <span class="h-2 w-2 rounded-full bg-[var(--color-brand)]"></span>
+                  </span>
+                } @else {
+                  <span class="inline-block h-5 w-5 rounded-full border border-[var(--color-subtle)] bg-white"></span>
+                }
+                <span
+                  class="text-[13.5px]"
+                  [class.font-bold]="enCurso || completado"
+                  [class.font-semibold]="!enCurso && !completado"
+                  [class.text-[var(--color-brand)]]="enCurso"
+                  [class.text-[var(--color-ink)]]="completado"
+                  [class.text-[var(--color-subtle)]]="!enCurso && !completado"
+                >
+                  {{ etapa }}
+                </span>
+              </div>
+              <span
+                class="text-xs font-semibold tabular-nums"
+                [class.text-[var(--color-brand)]]="enCurso"
+                [class.text-[var(--color-subtle)]]="!enCurso"
+              >
+                {{ completado ? 'Completado' : enCurso ? 'En curso' : 'Pendiente' }}
+              </span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- 3. Etiqueta de Envío Oscura (4 cols) -->
+      <section
+        class="flex min-h-[235px] flex-col justify-between rounded-[20px] bg-[var(--color-ink)] p-6 text-white lg:col-span-4"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[14.5px] font-extrabold">Etiqueta de envío</span>
+          <div class="flex gap-1.5">
+            <button
+              type="button"
+              (click)="notificarAccionDocumento('Remesa')"
+              class="cursor-pointer rounded-full bg-white/12 px-3 py-1 text-xs font-semibold text-white transition hover:bg-white/20"
+            >
+              Remesa
+            </button>
+            <button
+              type="button"
+              (click)="notificarAccionDocumento('Factura')"
+              class="cursor-pointer rounded-full bg-[#2F62B5]/30 px-3 py-1 text-xs font-semibold text-[#9DB8E6] transition hover:bg-[#2F62B5]/45"
+            >
+              Factura
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-3 flex items-center justify-between gap-2.5">
+          <span class="truncate font-[var(--font-display)] text-[19px] font-extrabold">
+            {{ activo.ciudadOrigen }}
+          </span>
+          <span class="min-w-[24px] flex-1 border-b border-dashed border-white/30"></span>
+          <span class="truncate text-right font-[var(--font-display)] text-[19px] font-extrabold">
+            {{ activo.ciudadDestino }}
+          </span>
+        </div>
+
+        <div class="my-3 border-t border-dashed border-white/20"></div>
+
+        <div class="mb-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-sm font-bold tracking-wider">{{ activo.numeroRemesa }}</span>
+            <button
+              type="button"
+              (click)="copiarRemesa()"
+              class="cursor-pointer rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20"
+              title="Copiar remesa"
+            >
+              Copiar
+            </button>
+          </div>
+          <span class="rounded-full bg-white/12 px-3 py-1 text-xs font-semibold tabular-nums text-white">
+            {{ activo.totalPagadoCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+          </span>
+        </div>
+
+        <div class="rounded-xl bg-white px-3 py-1.5">
+          <app-barcode-svg [valor]="activo.numeroRemesa" [height]="34" />
+        </div>
+      </section>
+    }
+  </div>
+</div>

@@ -71,7 +71,7 @@ describe('LoginPage', () => {
 
     expect(sessionStorage.getItem(STORAGE_KEYS.jwtToken)).toBe(fakeToken);
     expect(TestBed.inject(AuthService).isAuthenticated()).toBe(true);
-    expect(navigateSpy).toHaveBeenCalledWith('/shipments');
+    expect(navigateSpy).toHaveBeenCalledWith('/tracking');
   });
 
   it('debe mostrar el mensaje ProblemDetails cuando la API retorna 401', () => {

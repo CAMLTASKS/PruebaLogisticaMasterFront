@@ -131,7 +131,7 @@ export class LoginPage implements OnDestroy {
           const returnUrl =
             rawReturnUrl && rawReturnUrl.startsWith('/') && !rawReturnUrl.startsWith('//')
               ? rawReturnUrl
-              : '/shipments';
+              : '/tracking';
           void this.router.navigateByUrl(returnUrl);
         },
         error: (err: unknown) => {
