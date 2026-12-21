@@ -24,7 +24,7 @@ describe('SalesReportPage', () => {
     const fixture = TestBed.createComponent(SalesReportPage);
     fixture.detectChanges();
 
-    const req = httpMock.expectOne('/api/v1/shipments?pagina=1&tamanoPagina=50');
+    const req = httpMock.expectOne('/api/v1/shipments?pagina=1&tamanoPagina=10');
     expect(req.request.method).toBe('GET');
     req.flush({
       elementos: [
@@ -54,8 +54,8 @@ describe('SalesReportPage', () => {
         }
       ],
       pagina: 1,
-      tamanoPagina: 50,
-      totalRegistros: 2
+      tamanoPagina: 10,
+      totalRegistros: 3
     });
 
     // El store auto-selecciona el primero para el inspector
@@ -130,5 +130,31 @@ describe('SalesReportPage', () => {
     fixture.componentInstance['reportsStore'].terminoBusqueda.set('1000002');
     expect(fixture.componentInstance['reportsStore'].enviosFiltrados().length).toBe(1);
     expect(fixture.componentInstance['reportsStore'].enviosFiltrados()[0].ciudadDestino).toBe('Barranquilla');
+
+    fixture.componentInstance['reportsStore'].terminoBusqueda.set('');
+    expect(fixture.componentInstance['reportsStore'].hayMasRegistros()).toBe(true);
+    fixture.componentInstance['reportsStore'].cargarMas();
+    const page2Req = httpMock.expectOne('/api/v1/shipments?pagina=2&tamanoPagina=10');
+    page2Req.flush({
+      elementos: [
+        {
+          numeroRemesa: 1000003,
+          ciudadOrigen: 'Medellín',
+          direccionOrigen: 'Calle 10 # 40-20',
+          ciudadDestino: 'Cali',
+          direccionDestino: 'Calle 5 # 30-15',
+          pesoKg: 15,
+          volumenM3: 1,
+          valorDeclaradoCop: 1200000,
+          totalPagadoCop: 80444,
+          fechaCreacionUtc: '2026-12-20T14:00:00Z'
+        }
+      ],
+      pagina: 2,
+      tamanoPagina: 10,
+      totalRegistros: 3
+    });
+    expect(fixture.componentInstance['reportsStore'].envios().length).toBe(3);
+    expect(fixture.componentInstance['reportsStore'].hayMasRegistros()).toBe(false);
   });
 });

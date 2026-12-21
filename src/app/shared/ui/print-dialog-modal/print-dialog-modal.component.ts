@@ -17,12 +17,12 @@ export type TipoDocumentoImpresion = 'remesa' | 'factura';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px] print:static print:bg-transparent print:p-0"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px] print:static print:block print:bg-white print:p-0"
       role="dialog"
       aria-modal="true"
     >
       <div
-        class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[20px] bg-[var(--color-surface)] p-6 shadow-2xl print:max-h-none print:max-w-none print:overflow-visible print:rounded-none print:p-0 print:shadow-none"
+        class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[20px] bg-[var(--color-surface)] p-6 shadow-2xl print:max-h-none print:max-w-none print:overflow-visible print:rounded-none print:bg-white print:p-0 print:shadow-none"
       >
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-line)] pb-4 print:hidden">
           <div>

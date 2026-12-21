@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { coordinatorGuard } from './core/guards/role.guard';
 
 /**
  * Rutas principales con carga perezosa (lazy loadComponent) y protección por Guards funcionales.
@@ -34,6 +35,7 @@ export const routes: Routes = [
       },
       {
         path: 'reports',
+        canActivate: [coordinatorGuard],
         loadComponent: () =>
           import('./domains/reports/presentation/pages/sales-report/sales-report.page').then(
             (m) => m.SalesReportPage

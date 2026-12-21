@@ -92,6 +92,8 @@ export class StrictInputDirective {
         return INPUT_PATTERNS.lettersChar.test(caracter);
       case 'numbers':
         return INPUT_PATTERNS.numbersChar.test(caracter);
+      case 'alphanumeric':
+        return INPUT_PATTERNS.alphanumericChar.test(caracter);
       case 'decimal':
         return INPUT_PATTERNS.decimalChar.test(caracter);
       case 'address':

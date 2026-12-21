@@ -1,5 +1,6 @@
 import { CurrencyPipe, DecimalPipe, PercentPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -10,7 +11,9 @@ import {
 import { RouterLink } from '@angular/router';
 import { ToastService } from '../../../../../core/services/toast.service';
 import { StrictInputDirective } from '../../../../../shared/directives/strict-input.directive';
+import { BarcodeSvgComponent } from '../../../../../shared/ui/barcode-svg/barcode-svg.component';
 import { OperationalAlertModalComponent } from '../../../../../shared/ui/operational-alert-modal/operational-alert-modal.component';
+import { PackageSizePreviewComponent } from '../../components/package-size-preview/package-size-preview.component';
 import {
   PrintDialogModalComponent,
   TipoDocumentoImpresion
@@ -43,14 +46,17 @@ function mayorACeroValidator(control: AbstractControl): ValidationErrors | null 
     ReactiveFormsModule,
     RouterLink,
     StrictInputDirective,
+    BarcodeSvgComponent,
     PrintDialogModalComponent,
-    OperationalAlertModalComponent
+    OperationalAlertModalComponent,
+    PackageSizePreviewComponent
   ],
   templateUrl: './shipment-form.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ShipmentFormPage implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly toastService = inject(ToastService);
   protected readonly shipmentStore = inject(ShipmentStore);
 
@@ -124,6 +130,22 @@ export class ShipmentFormPage implements OnInit {
   ngOnInit(): void {
     this.shipmentStore.reiniciarAdmision();
     this.shipmentStore.cargarCatalogosYConfiguracion();
+    this.formulario.controls.paquete.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.sincronizarPaquete());
+  }
+
+  /**
+   * Depura el número de documento si cambia de Pasaporte a un tipo estrictamente numérico.
+   */
+  alCambiarTipoDocumento(grupo: 'remitente' | 'destinatario'): void {
+    const formGroup = this.formulario.controls[grupo];
+    if (formGroup.controls.tipoDocumento.value !== 'Pasaporte') {
+      const soloDigitos = formGroup.controls.numeroDocumento.value.replace(/\D+/g, '');
+      if (soloDigitos !== formGroup.controls.numeroDocumento.value) {
+        formGroup.controls.numeroDocumento.setValue(soloDigitos);
+      }
+    }
   }
 
   /**

@@ -1,17 +1,24 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { ProblemDetailsError } from '../../../core/models/auth.model';
+import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import {
+  ETIQUETAS_ESTADO_LOGISTICO,
   EnvioRegistrado,
   EtapaSeguimiento,
   ResumenEnvio
 } from '../domain/models/shipment.model';
 import { ShipmentApiService } from '../infrastructure/shipment-api.service';
 
-/** Etapas ordenadas del flujo de seguimiento logístico. */
+/** Etapas ordenadas del ciclo de vida logístico real de una remesa. */
 export const ETAPAS_SEGUIMIENTO: readonly EtapaSeguimiento[] = [
   'Admitido',
-  'En tránsito',
-  'En reparto',
+  'EnBodegaOrigen',
+  'EnTransito',
+  'EnCentroDistribucion',
+  'EnReparto',
+  'Novedad',
   'Entregado'
 ];
 
@@ -32,6 +39,7 @@ export interface ResumenOperativoAgencia {
 @Injectable({ providedIn: 'root' })
 export class TrackingStore {
   private readonly shipmentApi = inject(ShipmentApiService);
+  private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService);
 
   private readonly _envios = signal<readonly ResumenEnvio[]>([]);
@@ -39,6 +47,7 @@ export class TrackingStore {
   private readonly _detalleActivo = signal<EnvioRegistrado | null>(null);
   private readonly _cargandoLista = signal<boolean>(false);
   private readonly _cargandoDetalle = signal<boolean>(false);
+  private readonly _actualizandoSeguimiento = signal<boolean>(false);
   private readonly _errorCarga = signal<string | null>(null);
   private readonly _etapasPorRemesa = signal<Record<number, EtapaSeguimiento>>({});
 
@@ -57,6 +66,9 @@ export class TrackingStore {
   /** Indica si se está cargando el detalle de una remesa. */
   readonly cargandoDetalle = this._cargandoDetalle.asReadonly();
 
+  /** Indica si se está guardando un cambio de estado o dirección en la API. */
+  readonly actualizandoSeguimiento = this._actualizandoSeguimiento.asReadonly();
+
   /** Mensaje de error de carga si falló la consulta a la API. */
   readonly errorCarga = this._errorCarga.asReadonly();
 
@@ -74,10 +86,13 @@ export class TrackingStore {
 
     const etapas = this._etapasPorRemesa();
     const prioridad: Record<EtapaSeguimiento, number> = {
-      'En reparto': 0,
-      'En tránsito': 1,
-      Admitido: 2,
-      Entregado: 3
+      EnReparto: 0,
+      EnCentroDistribucion: 1,
+      EnTransito: 2,
+      EnBodegaOrigen: 3,
+      Novedad: 4,
+      Admitido: 5,
+      Entregado: 6
     };
 
     const pendientes = lista.filter((item) => (etapas[item.numeroRemesa] ?? 'Admitido') !== 'Entregado');
@@ -117,14 +132,22 @@ export class TrackingStore {
   readonly etapaActiva = computed<EtapaSeguimiento>(() => {
     const activo = this.envioActivo();
     if (!activo) return 'Admitido';
-    return this._etapasPorRemesa()[activo.numeroRemesa] ?? 'Admitido';
+    return (
+      this._etapasPorRemesa()[activo.numeroRemesa] ??
+      this._detalleActivo()?.estadoLogistico ??
+      activo.estadoLogistico ??
+      'Admitido'
+    );
   });
 
   /**
    * Obtiene la etapa operativa actual de cualquier remesa por su número.
    */
   obtenerEtapa(numeroRemesa: number): EtapaSeguimiento {
-    return this._etapasPorRemesa()[numeroRemesa] ?? 'Admitido';
+    const mapa = this._etapasPorRemesa()[numeroRemesa];
+    if (mapa) return mapa;
+    const item = this._envios().find((e) => e.numeroRemesa === numeroRemesa);
+    return item?.estadoLogistico ?? 'Admitido';
   }
 
   /**
@@ -132,6 +155,12 @@ export class TrackingStore {
    * si el usuario aún no ha elegido una guía.
    */
   cargarEnvios(): void {
+    // Si está autenticado como Operador Logístico (sin permiso de listado global), evita 403 automático
+    if (this.authService.isAuthenticated() && !this.authService.esCoordinador()) {
+      this._cargandoLista.set(false);
+      return;
+    }
+
     this._cargandoLista.set(true);
     this._errorCarga.set(null);
 
@@ -139,6 +168,7 @@ export class TrackingStore {
       next: (respuesta) => {
         this._envios.set(respuesta.elementos);
         this._cargandoLista.set(false);
+        this.hidratarEtapasDesdeLista(respuesta.elementos);
 
         const actual = this._remesaActiva();
         if (actual === null) return;
@@ -169,11 +199,54 @@ export class TrackingStore {
         if (this._remesaActiva() !== numeroRemesa) return;
         this._detalleActivo.set(detalle);
         this._cargandoDetalle.set(false);
+        if (detalle.estadoLogistico) {
+          this.actualizarMapaEtapa(detalle.numeroRemesa, detalle.estadoLogistico);
+        }
       },
       error: () => {
         if (this._remesaActiva() !== numeroRemesa) return;
         this._detalleActivo.set(null);
         this._cargandoDetalle.set(false);
+      }
+    });
+  }
+
+  /**
+   * Busca una guía específica en la API por número de remesa y la carga para visualización completa.
+   */
+  buscarYSeleccionarRemesa(numeroRemesa: number): void {
+    this._cargandoDetalle.set(true);
+
+    this.shipmentApi.obtenerPorRemesa(numeroRemesa).subscribe({
+      next: (detalle) => {
+        const existeEnLista = this._envios().some((e) => e.numeroRemesa === detalle.numeroRemesa);
+        if (!existeEnLista) {
+          const resumen: ResumenEnvio = {
+            numeroRemesa: detalle.numeroRemesa,
+            ciudadOrigen: detalle.remitente.nombreCiudad,
+            direccionOrigen: detalle.remitente.direccion,
+            ciudadDestino: detalle.destinatario.nombreCiudad,
+            direccionDestino: detalle.destinatario.direccion,
+            pesoKg: detalle.pesoKg,
+            volumenM3: detalle.volumenM3,
+            valorDeclaradoCop: detalle.valorDeclaradoCop,
+            totalPagadoCop: detalle.liquidacion.totalCop,
+            fechaCreacionUtc: detalle.fechaCreacionUtc
+          };
+          this._envios.update((lista) => [resumen, ...lista]);
+        }
+
+        this._remesaActiva.set(detalle.numeroRemesa);
+        this._detalleActivo.set(detalle);
+        this._cargandoDetalle.set(false);
+        if (detalle.estadoLogistico) {
+          this.actualizarMapaEtapa(detalle.numeroRemesa, detalle.estadoLogistico);
+        }
+        this.toastService.mostrar(`Guía #${detalle.numeroRemesa} cargada.`, 'success');
+      },
+      error: () => {
+        this._cargandoDetalle.set(false);
+        this.toastService.mostrar(`No se encontró la guía #${numeroRemesa}.`, 'error');
       }
     });
   }
@@ -188,26 +261,105 @@ export class TrackingStore {
   }
 
   /**
-   * Actualiza la etapa visual de seguimiento para la remesa activa.
+   * Persiste en la API un cambio de estado logístico y/o dirección de destino de la remesa activa.
    */
-  establecerEtapa(etapa: EtapaSeguimiento): void {
+  actualizarSeguimiento(
+    estadoLogistico: EtapaSeguimiento,
+    nuevaDireccionDestino?: string | null,
+    observacion?: string | null
+  ): void {
     const activo = this.envioActivo();
     if (!activo) return;
 
-    this._etapasPorRemesa.update((mapa) => ({
-      ...mapa,
-      [activo.numeroRemesa]: etapa
-    }));
-    this.toastService.mostrar(`Remesa #${activo.numeroRemesa} actualizada a ${etapa}.`, 'success');
+    this._actualizandoSeguimiento.set(true);
+    this.shipmentApi
+      .actualizarSeguimiento(activo.numeroRemesa, {
+        estadoLogistico,
+        nuevaDireccionDestino: nuevaDireccionDestino || null,
+        observacion: observacion || null
+      })
+      .subscribe({
+        next: (actualizado) => {
+          this._actualizandoSeguimiento.set(false);
+          this._detalleActivo.set(actualizado);
+          const estadoFinal = actualizado.estadoLogistico ?? estadoLogistico;
+
+          this._etapasPorRemesa.update((mapa) => ({
+            ...mapa,
+            [activo.numeroRemesa]: estadoFinal
+          }));
+
+          this._envios.update((lista) =>
+            lista.map((item) =>
+              item.numeroRemesa === activo.numeroRemesa
+                ? {
+                    ...item,
+                    direccionDestino: actualizado.destinatario.direccion,
+                    estadoLogistico: estadoFinal
+                  }
+                : item
+            )
+          );
+
+          this.toastService.mostrar(
+            `Remesa #${activo.numeroRemesa} actualizada a ${ETIQUETAS_ESTADO_LOGISTICO[estadoFinal]}.`,
+            'success'
+          );
+        },
+        error: (err: unknown) => {
+          this._actualizandoSeguimiento.set(false);
+          let mensaje = 'No fue posible actualizar el seguimiento de la remesa.';
+          if (err instanceof HttpErrorResponse) {
+            const cuerpo = err.error as ProblemDetailsError | null;
+            if (cuerpo?.detail) mensaje = cuerpo.detail;
+          }
+          this.toastService.mostrar(mensaje, 'error');
+        }
+      });
   }
 
   /**
-   * Avanza cíclicamente la etapa visual de seguimiento para la remesa activa.
+   * Actualiza y persiste la etapa seleccionada para la remesa activa.
+   */
+  establecerEtapa(etapa: EtapaSeguimiento): void {
+    this.actualizarSeguimiento(etapa);
+  }
+
+  /**
+   * Avanza al siguiente estado logístico operativo de la remesa activa.
    */
   avanzarEtapa(): void {
     const actual = this.etapaActiva();
-    const indice = ETAPAS_SEGUIMIENTO.indexOf(actual);
-    const siguiente = ETAPAS_SEGUIMIENTO[(indice + 1) % ETAPAS_SEGUIMIENTO.length];
-    this.establecerEtapa(siguiente);
+    if (actual === 'Entregado') return;
+    const ordenNormal: readonly EtapaSeguimiento[] = [
+      'Admitido',
+      'EnBodegaOrigen',
+      'EnTransito',
+      'EnCentroDistribucion',
+      'EnReparto',
+      'Entregado'
+    ];
+    const indice = ordenNormal.indexOf(actual);
+    const siguiente = indice >= 0 && indice < ordenNormal.length - 1 ? ordenNormal[indice + 1] : 'Entregado';
+    this.actualizarSeguimiento(siguiente);
+  }
+
+  private hidratarEtapasDesdeLista(elementos: readonly ResumenEnvio[]): void {
+    this._etapasPorRemesa.update((actual) => {
+      const siguiente = { ...actual };
+      for (const item of elementos) {
+        if (item.estadoLogistico) {
+          siguiente[item.numeroRemesa] = item.estadoLogistico;
+        }
+      }
+      return siguiente;
+    });
+  }
+
+  private actualizarMapaEtapa(numeroRemesa: number, etapa: EtapaSeguimiento): void {
+    this._etapasPorRemesa.update((actual) => ({
+      ...actual,
+      [numeroRemesa]: etapa
+    }));
   }
 }

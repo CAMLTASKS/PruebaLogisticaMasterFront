@@ -43,6 +43,25 @@ export class AuthService {
     return exp !== null && exp > this._ahoraMs();
   });
 
+  /** Rol activo extraído del JWT (OperadorLogistico o CoordinadorLogistico). */
+  readonly rol = computed<string | null>(() => {
+    const info = this.payload();
+    if (!info) return null;
+    return info.role ?? info['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ?? null;
+  });
+
+  /** Nombre de usuario extraído del JWT. */
+  readonly nombreUsuario = computed<string | null>(() => this.payload()?.unique_name ?? null);
+
+  /** Indica si el usuario autenticado tiene rol de Coordinador Logístico. */
+  readonly esCoordinador = computed<boolean>(() => {
+    const r = this.rol();
+    return r === 'CoordinadorLogistico' || r === 'Administrator';
+  });
+
+  /** Indica si el usuario autenticado tiene rol de Operador Logístico. */
+  readonly esOperador = computed<boolean>(() => this.rol() === 'OperadorLogistico');
+
   constructor() {
     // Effect 1: Cierre automático de sesión exactamente al expirar el token JWT
     effect((onCleanup) => {

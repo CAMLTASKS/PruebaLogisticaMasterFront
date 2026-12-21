@@ -4,8 +4,8 @@ import { BarcodeSvgComponent } from '../../../../../shared/ui/barcode-svg/barcod
 import { EnvioRegistrado } from '../../../domain/models/shipment.model';
 
 /**
- * Formato imprimible de Remesa Logística (Guía de Transporte) con código de barras,
- * datos completos de remitente, destinatario, paquete y liquidación.
+ * Formato imprimible compacto en etiqueta cuadrada para la Guía de Remesa,
+ * incluyendo datos completos de origen/destino, paquete y código de barras Code 128B.
  */
 @Component({
   selector: 'app-printable-remesa',
@@ -14,92 +14,91 @@ import { EnvioRegistrado } from '../../../domain/models/shipment.model';
   template: `
     @let item = envio();
     <article
-      class="print-sheet mx-auto rounded-2xl border border-[var(--color-line)] bg-white p-6 text-[var(--color-ink)] print:border-0 print:p-0"
+      class="print-sheet remesa-square-sheet mx-auto flex w-full max-w-[360px] flex-col justify-between rounded-2xl border-2 border-[var(--color-ink)] bg-white p-4 text-[var(--color-ink)] print:rounded-none print:border-[var(--color-ink)]"
       [class.thermal-80]="formato() === 'thermal'"
     >
-      <header class="flex items-start justify-between gap-4 border-b border-[var(--color-line)] pb-4">
+      <!-- Cabecera compacta -->
+      <header class="flex items-start justify-between gap-2 border-b border-[var(--color-ink)] pb-2.5">
         <div>
-          <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand)]">
-            Inter Rapidísimo · Guía de Remesa
-          </p>
-          <h2 class="mt-0.5 font-[var(--font-display)] text-2xl font-extrabold tabular-nums">
-            #{{ item.numeroRemesa }}
+          <span class="inline-block rounded bg-[var(--color-brand)] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">
+            Inter Rapidísimo
+          </span>
+          <h2 class="mt-1 font-[var(--font-display)] text-lg font-extrabold leading-tight tabular-nums">
+            GUÍA #{{ item.numeroRemesa }}
           </h2>
-          <p class="text-xs text-[var(--color-muted)]">
-            Emitida: {{ item.fechaCreacionUtc | date: 'dd/MM/yyyy HH:mm' }}
-          </p>
         </div>
-        <div class="w-40">
-          <app-barcode-svg [valor]="item.numeroRemesa" [height]="36" />
+        <div class="text-right text-[10px] leading-tight text-[var(--color-muted)]">
+          <span class="block font-bold text-[var(--color-ink)]">Terrestre</span>
+          <span>{{ item.fechaCreacionUtc | date: 'dd/MM/yy HH:mm' }}</span>
         </div>
       </header>
 
-      <div class="mt-4 grid gap-4" [class.grid-cols-1]="formato() === 'thermal'" [class.sm:grid-cols-2]="formato() === 'letter'">
-        <section class="rounded-xl border border-[var(--color-line)] p-3.5">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted)]">
-            Remitente (Origen)
-          </p>
-          <p class="mt-1 text-sm font-bold">{{ item.remitente.nombreCompleto }}</p>
-          <p class="text-xs text-[var(--color-muted)]">
-            {{ item.remitente.tipoDocumento }} {{ item.remitente.numeroDocumento }} · Tel: {{ item.remitente.telefono }}
-          </p>
-          <p class="mt-1 text-xs font-semibold">
-            {{ item.remitente.nombreCiudad }} — {{ item.remitente.direccion }}
-          </p>
+      <!-- Corredor -->
+      <div class="my-2.5 flex items-center justify-between rounded-lg bg-[var(--color-ink)] px-3 py-1.5 text-[11px] text-white">
+        <strong class="truncate">{{ item.remitente.nombreCiudad }}</strong>
+        <span class="px-1.5 text-[#9DB8E6]">→</span>
+        <strong class="truncate text-right">{{ item.destinatario.nombreCiudad }}</strong>
+      </div>
+
+      <!-- Remitente y Destinatario en cuadrado compacto -->
+      <div class="grid grid-cols-2 gap-2 text-[10px] leading-snug">
+        <section class="rounded-lg border border-[var(--color-line)] p-2">
+          <span class="block text-[9px] font-bold uppercase text-[var(--color-brand)]">Remitente</span>
+          <strong class="block truncate text-[11px]">{{ item.remitente.nombreCompleto }}</strong>
+          <span class="block text-[var(--color-muted)]">
+            {{ item.remitente.tipoDocumento }} {{ item.remitente.numeroDocumento }}
+          </span>
+          <span class="block truncate text-[var(--color-muted)]">{{ item.remitente.direccion }}</span>
+          <span class="block text-[var(--color-muted)]">Tel: {{ item.remitente.telefono }}</span>
         </section>
 
-        <section class="rounded-xl border border-[var(--color-line)] p-3.5">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted)]">
-            Destinatario (Destino)
-          </p>
-          <p class="mt-1 text-sm font-bold">{{ item.destinatario.nombreCompleto }}</p>
-          <p class="text-xs text-[var(--color-muted)]">
-            {{ item.destinatario.tipoDocumento }} {{ item.destinatario.numeroDocumento }} · Tel: {{ item.destinatario.telefono }}
-          </p>
-          <p class="mt-1 text-xs font-semibold">
-            {{ item.destinatario.nombreCiudad }} — {{ item.destinatario.direccion }}
-          </p>
+        <section class="rounded-lg border border-[var(--color-line)] p-2">
+          <span class="block text-[9px] font-bold uppercase text-[var(--color-brand)]">Destinatario</span>
+          <strong class="block truncate text-[11px]">{{ item.destinatario.nombreCompleto }}</strong>
+          <span class="block text-[var(--color-muted)]">
+            {{ item.destinatario.tipoDocumento }} {{ item.destinatario.numeroDocumento }}
+          </span>
+          <span class="block truncate text-[var(--color-muted)]">{{ item.destinatario.direccion }}</span>
+          <span class="block text-[var(--color-muted)]">Tel: {{ item.destinatario.telefono }}</span>
         </section>
       </div>
 
-      <section class="mt-4 rounded-xl bg-[var(--color-canvas)] p-3.5 text-xs">
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div>
-            <span class="block text-[var(--color-muted)]">Dimensiones (L×A×H)</span>
-            <strong class="tabular-nums">
-              {{ item.largoM | number: '1.2-2' }} × {{ item.anchoM | number: '1.2-2' }} × {{ item.altoM | number: '1.2-2' }} m
-            </strong>
-          </div>
-          <div>
-            <span class="block text-[var(--color-muted)]">Volumen</span>
-            <strong class="tabular-nums">{{ item.volumenM3 | number: '1.3-3' }} m³</strong>
-          </div>
-          <div>
-            <span class="block text-[var(--color-muted)]">Peso</span>
-            <strong class="tabular-nums">{{ item.pesoKg | number: '1.2-2' }} kg</strong>
-          </div>
-          <div>
-            <span class="block text-[var(--color-muted)]">Valor declarado</span>
-            <strong class="tabular-nums">
-              {{ item.valorDeclaradoCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
-            </strong>
-          </div>
+      <!-- Especificaciones y Total -->
+      <section class="my-2.5 grid grid-cols-4 gap-1.5 rounded-lg bg-[var(--color-canvas)] p-2 text-center text-[10px] tabular-nums">
+        <div>
+          <span class="block text-[9px] text-[var(--color-muted)]">Peso</span>
+          <strong>{{ item.pesoKg | number: '1.1-2' }} kg</strong>
+        </div>
+        <div>
+          <span class="block text-[9px] text-[var(--color-muted)]">Volumen</span>
+          <strong>{{ item.volumenM3 | number: '1.3-3' }} m³</strong>
+        </div>
+        <div>
+          <span class="block text-[9px] text-[var(--color-muted)]">Declarado</span>
+          <strong>{{ item.valorDeclaradoCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+        </div>
+        <div>
+          <span class="block text-[9px] text-[var(--color-muted)]">Total</span>
+          <strong class="text-[var(--color-brand)]">
+            {{ item.liquidacion.totalCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+          </strong>
         </div>
       </section>
 
-      <footer class="mt-4 flex items-center justify-between border-t border-dashed border-[var(--color-line)] pt-3 text-sm">
-        <span class="font-semibold text-[var(--color-muted)]">Total flete e impuestos</span>
-        <span class="font-[var(--font-display)] text-lg font-extrabold tabular-nums">
-          {{ item.liquidacion.totalCop | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
-        </span>
+      <!-- Código de Barras y Recibido -->
+      <footer class="border-t border-dashed border-[var(--color-line)] pt-2">
+        <app-barcode-svg [valor]="item.numeroRemesa" [height]="36" [mostrarTexto]="true" />
+        <p class="mt-2 border-t border-[var(--color-line)] pt-1 text-center text-[9px] text-[var(--color-muted)]">
+          Firma recibido / C.C. / Fecha y hora · Factura {{ item.factura.numeroFactura }}
+        </p>
       </footer>
     </article>
   `
 })
 export class PrintableRemesaComponent {
-  /** Envío completo registrado a imprimir como guía de remesa. */
+  /** Envío completo registrado a imprimir como etiqueta cuadrada de remesa. */
   readonly envio = input.required<EnvioRegistrado>();
 
-  /** Formato de salida visual: hoja carta o tirilla térmica de 80 mm. */
+  /** Formato de salida visual: etiqueta estándar o tirilla térmica de 80 mm. */
   readonly formato = input<'letter' | 'thermal'>('letter');
 }

@@ -1,7 +1,36 @@
 /**
- * Etapas operativas visibles en la línea de tiempo de seguimiento de una remesa.
+ * Estados operativos reales del ciclo de vida de una remesa en la red logística.
  */
-export type EtapaSeguimiento = 'Admitido' | 'En tránsito' | 'En reparto' | 'Entregado';
+export type EtapaSeguimiento =
+  | 'Admitido'
+  | 'EnBodegaOrigen'
+  | 'EnTransito'
+  | 'EnCentroDistribucion'
+  | 'EnReparto'
+  | 'Novedad'
+  | 'Entregado';
+
+/**
+ * Etiquetas legibles en español para cada estado logístico.
+ */
+export const ETIQUETAS_ESTADO_LOGISTICO: Readonly<Record<EtapaSeguimiento, string>> = {
+  Admitido: 'Admitido',
+  EnBodegaOrigen: 'En bodega origen',
+  EnTransito: 'En tránsito',
+  EnCentroDistribucion: 'Centro de distribución',
+  EnReparto: 'En reparto',
+  Novedad: 'Novedad operativa',
+  Entregado: 'Entregado'
+};
+
+/**
+ * Solicitud para actualizar el estado logístico y/o dirección de destino de una remesa.
+ */
+export interface ActualizarSeguimientoSolicitud {
+  readonly estadoLogistico: EtapaSeguimiento;
+  readonly nuevaDireccionDestino?: string | null;
+  readonly observacion?: string | null;
+}
 
 /**
  * Fila resumida de envío retornada por el endpoint paginado de consulta.
@@ -17,6 +46,7 @@ export interface ResumenEnvio {
   readonly valorDeclaradoCop: number;
   readonly totalPagadoCop: number;
   readonly fechaCreacionUtc: string;
+  readonly estadoLogistico?: EtapaSeguimiento;
 }
 
 /**
@@ -88,6 +118,8 @@ export interface EnvioRegistrado {
   readonly liquidacion: LiquidacionEnvio;
   readonly factura: FacturaVenta;
   readonly fechaCreacionUtc: string;
+  readonly estadoLogistico?: EtapaSeguimiento;
+  readonly observacionSeguimiento?: string | null;
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   CrearEnvioSolicitud
 } from '../domain/models/pricing-config.model';
 import {
+  ActualizarSeguimientoSolicitud,
   EnvioRegistrado,
   ResultadoPaginado,
   ResumenEnvio
@@ -51,5 +52,15 @@ export class ShipmentApiService {
    */
   crear(solicitud: CrearEnvioSolicitud): Observable<EnvioRegistrado> {
     return this.http.post<EnvioRegistrado>(this.baseUrl, solicitud);
+  }
+
+  /**
+   * Actualiza el estado logístico y/o dirección de destino de una remesa en el servidor.
+   */
+  actualizarSeguimiento(
+    numeroRemesa: number,
+    solicitud: ActualizarSeguimientoSolicitud
+  ): Observable<EnvioRegistrado> {
+    return this.http.patch<EnvioRegistrado>(`${this.baseUrl}/${numeroRemesa}/tracking`, solicitud);
   }
 }

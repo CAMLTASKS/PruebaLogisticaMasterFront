@@ -9,14 +9,24 @@ import {
   signal
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../../../core/services/auth.service';
 import { ToastService } from '../../../../../core/services/toast.service';
+import { StrictInputDirective } from '../../../../../shared/directives/strict-input.directive';
 import { BarcodeSvgComponent } from '../../../../../shared/ui/barcode-svg/barcode-svg.component';
+import { AppIconComponent } from '../../../../../shared/ui/icon/icon.component';
+import {
+  PrintDialogModalComponent,
+  TipoDocumentoImpresion
+} from '../../../../../shared/ui/print-dialog-modal/print-dialog-modal.component';
 import {
   ColombiaMapComponent,
   ModoMapaLogistico
 } from '../../../../../shared/ui/colombia-map/colombia-map.component';
 import { ETAPAS_SEGUIMIENTO, TrackingStore } from '../../../application/tracking.store';
-import { EtapaSeguimiento } from '../../../domain/models/shipment.model';
+import {
+  ETIQUETAS_ESTADO_LOGISTICO,
+  EtapaSeguimiento
+} from '../../../domain/models/shipment.model';
 
 interface MarcaReloj {
   readonly x1: number;
@@ -49,18 +59,46 @@ const CIRCUNFERENCIA_DONA = 2 * Math.PI * 38;
  */
 @Component({
   selector: 'app-tracking-page',
-  imports: [CurrencyPipe, DecimalPipe, RouterLink, ColombiaMapComponent, BarcodeSvgComponent],
+  imports: [
+    CurrencyPipe,
+    DecimalPipe,
+    RouterLink,
+    ColombiaMapComponent,
+    BarcodeSvgComponent,
+    AppIconComponent,
+    StrictInputDirective,
+    PrintDialogModalComponent
+  ],
   templateUrl: './tracking.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TrackingPage implements OnInit {
   protected readonly trackingStore = inject(TrackingStore);
+  private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService);
 
   private readonly _ahora = signal<Date>(new Date());
 
+  /** Número de remesa digitado en el buscador de guías. */
+  readonly busquedaRemesa = signal<string>('');
+
+  /** Tipo de documento abierto en el modal de impresión desde la etiqueta. */
+  readonly modalImpresion = signal<TipoDocumentoImpresion | null>(null);
+
   /** Lista ordenada de etapas del timeline operativo. */
   readonly etapas = ETAPAS_SEGUIMIENTO;
+
+  /** Etiquetas legibles de cada estado logístico. */
+  readonly etiquetasEstado = ETIQUETAS_ESTADO_LOGISTICO;
+
+  /** Estado seleccionado en el panel de edición logística. */
+  readonly estadoEditado = signal<EtapaSeguimiento>('Admitido');
+
+  /** Nueva dirección de destino ingresada en el panel de edición logística. */
+  readonly direccionEditada = signal<string>('');
+
+  /** Observación operativa opcional para el cambio de estado o dirección. */
+  readonly observacionEditada = signal<string>('');
 
   /** Marcas horarias del dial del reloj analógico. */
   readonly marcasReloj = MARCAS_RELOJ;
@@ -80,8 +118,7 @@ export class TrackingPage implements OnInit {
         `Guía #${activo.numeroRemesa}`
       );
     }
-    // Reemplaza por tu AuthStore/servicio de sesión cuando esté conectado
-    return 'Alejandro Maldonado';
+    return this.authService.nombreUsuario() ?? 'Operador Logístico';
   });
 
   /** Métricas calculadas para el widget gráfico de dona y barras de progreso. */
@@ -138,6 +175,14 @@ export class TrackingPage implements OnInit {
       }, 1000);
       onCleanup(() => clearInterval(timerId));
     });
+
+    effect(() => {
+      const detalle = this.trackingStore.detalleActivo();
+      const etapa = this.trackingStore.etapaActiva();
+      this.estadoEditado.set(etapa);
+      this.direccionEditada.set('');
+      this.observacionEditada.set(detalle?.observacionSeguimiento ?? '');
+    });
   }
 
   /**
@@ -161,10 +206,43 @@ export class TrackingPage implements OnInit {
     this.trackingStore.limpiarSeleccion();
   }
 
+  /** Actualiza el estado seleccionado en el panel de edición. */
+  onCambioEstadoEditado(evento: Event): void {
+    const select = evento.target as HTMLSelectElement;
+    this.estadoEditado.set(select.value as EtapaSeguimiento);
+  }
+
+  /** Actualiza la nueva dirección de destino ingresada en el panel de edición. */
+  onCambioDireccionEditada(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    this.direccionEditada.set(input.value);
+  }
+
+  /** Actualiza la observación logística ingresada en el panel de edición. */
+  onCambioObservacionEditada(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    this.observacionEditada.set(input.value);
+  }
+
+  /**
+   * Actualiza el estado logístico y/o dirección de destino de la remesa activa en el servidor.
+   */
+  guardarSeguimiento(): void {
+    const activo = this.envio();
+    if (!activo) return;
+    const nuevaDir = this.direccionEditada().trim();
+    this.trackingStore.actualizarSeguimiento(
+      this.estadoEditado(),
+      nuevaDir || null,
+      this.observacionEditada().trim() || null
+    );
+  }
+
   /**
    * Selecciona manualmente una etapa en la línea de tiempo de seguimiento.
    */
   seleccionarEtapa(etapa: EtapaSeguimiento): void {
+    this.estadoEditado.set(etapa);
     this.trackingStore.establecerEtapa(etapa);
   }
 
@@ -195,14 +273,38 @@ export class TrackingPage implements OnInit {
   }
 
   /**
-   * Notifica que las vistas detalladas de impresión y reportes se habilitarán en la siguiente fase.
+   * Actualiza el valor del buscador de guías.
+   */
+  onActualizarBusqueda(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    this.busquedaRemesa.set(input.value);
+  }
+
+  /**
+   * Consulta en la API una guía por número de remesa al presionar Enter o el botón de búsqueda.
+   */
+  buscarGuia(): void {
+    const valor = this.busquedaRemesa().trim();
+    const numero = Number(valor);
+    if (!valor || !Number.isInteger(numero) || numero <= 0) {
+      this.toastService.mostrar('Ingresa un número de remesa válido para buscar.', 'info');
+      return;
+    }
+    this.trackingStore.buscarYSeleccionarRemesa(numero);
+  }
+
+  /**
+   * Abre el modal de impresión de Remesa o Factura para la guía activa.
    */
   notificarAccionDocumento(tipo: 'Remesa' | 'Factura'): void {
-    const activo = this.envio();
-    if (!activo) return;
-    this.toastService.mostrar(
-      `Vista de impresión de ${tipo} #${activo.numeroRemesa} lista para el módulo de reportes.`,
-      'info'
-    );
+    const detalle = this.trackingStore.detalleActivo();
+    if (!detalle) {
+      const activo = this.envio();
+      if (activo) {
+        this.trackingStore.seleccionarRemesa(activo.numeroRemesa);
+      }
+      return;
+    }
+    this.modalImpresion.set(tipo === 'Remesa' ? 'remesa' : 'factura');
   }
 }

@@ -146,16 +146,17 @@ export class ShipmentStore {
         const kilosExtra = Math.ceil(peso - cfg.pesoBaseKg);
         valorBrutoCop += kilosExtra * cfg.tarifaKgAdicionalCop;
       }
+      valorBrutoCop = this.redondear2(valorBrutoCop);
     }
 
     const rango = cfg.rangos.find(
       (r) => valorDecl > r.montoMinimoExclusivo && valorDecl <= r.montoMaximoInclusivo
     );
     const tasaRecargo = rango ? rango.tasaRecargo : 0;
-    const cargoValorDeclaradoCop = Math.round(valorBrutoCop * tasaRecargo * 100) / 100;
-    const subtotalCop = valorBrutoCop + cargoValorDeclaradoCop;
-    const valorIvaCop = Math.round(subtotalCop * cfg.tasaIva * 100) / 100;
-    const totalCop = subtotalCop + valorIvaCop;
+    const cargoValorDeclaradoCop = this.redondear2(valorBrutoCop * tasaRecargo);
+    const subtotalCop = this.redondear2(valorBrutoCop + cargoValorDeclaradoCop);
+    const valorIvaCop = this.redondear2(subtotalCop * cfg.tasaIva);
+    const totalCop = this.redondear2(subtotalCop + valorIvaCop);
 
     return {
       volumenM3: vol,
@@ -312,6 +313,10 @@ export class ShipmentStore {
     this.altoM.set(0);
     this.pesoKg.set(0);
     this.valorDeclaradoCop.set(0);
+  }
+
+  private redondear2(valor: number): number {
+    return Math.round((valor + Number.EPSILON) * 100) / 100;
   }
 
   private extraerMensajeProblemDetails(err: unknown): string {

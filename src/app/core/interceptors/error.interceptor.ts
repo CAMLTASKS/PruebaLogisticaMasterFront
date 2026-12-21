@@ -23,6 +23,14 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         if (error.status === 401 && !esLogin) {
           toastService.mostrar('Tu sesión expiró o no es válida. Inicia sesión nuevamente.', 'warning');
           authService.logout(true, router.url);
+        } else if (error.status === 403) {
+          toastService.mostrar(
+            'No tienes permisos para acceder a este recurso con tu rol actual.',
+            'warning'
+          );
+          if (router.url.startsWith('/reports')) {
+            void router.navigate(['/tracking']);
+          }
         } else if (error.status === 429) {
           toastService.mostrar('Demasiados intentos seguidos. Espera un momento antes de reintentar.', 'warning');
         }

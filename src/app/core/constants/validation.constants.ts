@@ -6,6 +6,8 @@ export const INPUT_PATTERNS = {
   lettersChar: /^[\p{L} ]$/u,
   numbers: /^\d*$/,
   numbersChar: /^\d$/,
+  alphanumeric: /^[a-zA-Z0-9-]*$/,
+  alphanumericChar: /^[a-zA-Z0-9-]$/,
   decimal: /^\d*(?:[.,]\d{0,3})?$/,
   decimalChar: /^[\d.,]$/,
   address: /^[\p{L}\p{N} #-]*$/u,
@@ -13,4 +15,10 @@ export const INPUT_PATTERNS = {
 } as const;
 
 /** Modos de restricción soportados por la directiva de entrada estricta. */
-export type StrictInputMode = 'username' | 'letters' | 'numbers' | 'decimal' | 'address';
+export type StrictInputMode =
+  | 'username'
+  | 'letters'
+  | 'numbers'
+  | 'alphanumeric'
+  | 'decimal'
+  | 'address';

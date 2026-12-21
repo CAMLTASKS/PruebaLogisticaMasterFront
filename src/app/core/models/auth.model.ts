@@ -14,11 +14,15 @@ export interface UsuarioAutenticado {
   readonly rol: string;
 }
 
-/** Información decodificada del payload JWT para control de expiración en UI. */
+/** Roles de negocio reconocidos en la plataforma logística. */
+export type RolUsuario = 'OperadorLogistico' | 'CoordinadorLogistico' | 'Administrator';
+
+/** Información decodificada del payload JWT para control de expiración y roles en UI. */
 export interface JwtPayloadInfo {
   readonly sub: string;
   readonly unique_name: string;
-  readonly role: string;
+  readonly role?: string;
+  readonly 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role'?: string;
   readonly exp: number;
 }
 

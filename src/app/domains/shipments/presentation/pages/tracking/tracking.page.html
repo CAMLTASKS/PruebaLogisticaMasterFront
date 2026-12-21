@@ -1,4 +1,4 @@
-<div class="mx-auto w-full max-w-[1280px] px-6">
+<div class="mx-auto w-full max-w-[1280px] px-6 print:hidden">
   @if (trackingStore.errorCarga(); as error) {
     <div
       role="alert"
@@ -14,6 +14,48 @@
       </button>
     </div>
   }
+
+  <!-- Buscador Rápido de Guía por Remesa -->
+  <section
+    aria-label="Buscador de guía"
+    class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-5 py-3.5"
+  >
+    <div class="flex min-w-[260px] flex-1 items-center gap-2.5">
+      <div class="relative flex-1">
+        <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-subtle)]">
+          <app-icon name="search" [size]="16" />
+        </span>
+        <input
+          type="text"
+          appStrictInput="numbers"
+          [value]="busquedaRemesa()"
+          (input)="onActualizarBusqueda($event)"
+          (keydown.enter)="buscarGuia()"
+          placeholder="Buscar guía por número de remesa (ej. 1000001) y presiona Enter..."
+          class="w-full rounded-full border border-[var(--color-line)] bg-[var(--color-canvas)] py-2 pl-10 pr-4 text-sm tabular-nums outline-none focus:border-[var(--color-ink)]"
+        />
+      </div>
+      <button
+        type="button"
+        (click)="buscarGuia()"
+        aria-label="Buscar guía"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--color-ink)] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+      >
+        <app-icon name="search" [size]="14" />
+        Buscar guía
+      </button>
+    </div>
+
+    @if (envio()) {
+      <button
+        type="button"
+        (click)="verPanoramaAgencia()"
+        class="cursor-pointer rounded-full border border-[var(--color-line)] bg-white px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition hover:border-[var(--color-ink)]"
+      >
+        Ver todas las guías
+      </button>
+    }
+  </section>
 
   <!-- Resumen Operativo de Agencia -->
   <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label="Indicadores de agencia">
@@ -490,66 +532,103 @@
         </div>
       </section>
 
-      <!-- 2. Tarjeta Seguimiento (4 cols) -->
+      <!-- 2. Tarjeta Seguimiento y Cambio de Dirección (4 cols) -->
       <section
-        class="flex min-h-[235px] flex-col justify-between rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-7 lg:col-span-4"
+        class="flex min-h-[235px] flex-col justify-between gap-3 rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-6 lg:col-span-4"
       >
-        <div class="mb-2.5 flex items-center justify-between">
-          <span class="text-[15px] font-extrabold text-[var(--color-ink)]">Seguimiento</span>
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="block text-[15px] font-extrabold text-[var(--color-ink)]">Seguimiento logístico</span>
+            <span class="text-[11px] font-semibold text-[var(--color-brand)]">
+              {{ etiquetasEstado[trackingStore.etapaActiva()] }}
+            </span>
+          </div>
           <button
             type="button"
+            [disabled]="trackingStore.etapaActiva() === 'Entregado' || trackingStore.actualizandoSeguimiento()"
             (click)="avanzarEtapa()"
-            class="cursor-pointer rounded-full bg-[var(--color-canvas)] px-3 py-1 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-line)]"
+            class="cursor-pointer rounded-full bg-[var(--color-canvas)] px-3 py-1 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-line)] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Avanzar estado
+            Avanzar
           </button>
         </div>
 
-        <div class="flex flex-col gap-1.5">
+        <div class="grid max-h-[135px] grid-cols-1 gap-1 overflow-y-auto pr-1">
           @for (etapa of etapas; track etapa; let i = $index) {
-            @let completado = i < indiceEtapaActual() || (i === 3 && indiceEtapaActual() === 3);
-            @let enCurso = i === indiceEtapaActual() && indiceEtapaActual() < 3;
+            @let completado = i < indiceEtapaActual() || (etapa === 'Entregado' && trackingStore.etapaActiva() === 'Entregado');
+            @let enCurso = etapa === trackingStore.etapaActiva() && etapa !== 'Entregado';
             <button
               type="button"
+              [disabled]="trackingStore.etapaActiva() === 'Entregado' || trackingStore.actualizandoSeguimiento()"
               (click)="seleccionarEtapa(etapa)"
-              class="flex cursor-pointer items-center justify-between gap-2.5 border-b border-[var(--color-line)] py-2 text-left transition last:border-b-0 hover:text-[var(--color-brand)]"
+              class="flex cursor-pointer items-center justify-between gap-2 border-b border-[var(--color-line)] py-1.5 text-left text-xs transition last:border-b-0 hover:text-[var(--color-brand)] disabled:cursor-not-allowed"
             >
-              <div class="flex items-center gap-3">
+              <span class="flex items-center gap-2">
                 @if (completado) {
-                  <span
-                    class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-success)] text-[11px] font-bold text-white"
-                  >
+                  <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--color-success)] text-[10px] font-bold text-white">
                     ✓
                   </span>
                 } @else if (enCurso) {
-                  <span
-                    class="inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-[var(--color-brand)] bg-white"
-                  >
-                    <span class="h-2 w-2 rounded-full bg-[var(--color-brand)]"></span>
+                  <span class="inline-flex h-4 w-4 items-center justify-center rounded-full border-2 border-[var(--color-brand)] bg-white">
+                    <span class="h-1.5 w-1.5 rounded-full bg-[var(--color-brand)]"></span>
                   </span>
                 } @else {
-                  <span class="inline-block h-5 w-5 rounded-full border border-[var(--color-subtle)] bg-white"></span>
+                  <span class="inline-block h-4 w-4 rounded-full border border-[var(--color-subtle)] bg-white"></span>
                 }
-                <span
-                  class="text-[13.5px]"
-                  [class.font-bold]="enCurso || completado"
-                  [class.font-semibold]="!enCurso && !completado"
-                  [class.text-[var(--color-brand)]]="enCurso"
-                  [class.text-[var(--color-ink)]]="completado"
-                  [class.text-[var(--color-subtle)]]="!enCurso && !completado"
-                >
-                  {{ etapa }}
+                <span [class.font-bold]="enCurso || completado" [class.text-[var(--color-brand)]]="enCurso">
+                  {{ etiquetasEstado[etapa] }}
                 </span>
-              </div>
-              <span
-                class="text-xs font-semibold tabular-nums"
-                [class.text-[var(--color-brand)]]="enCurso"
-                [class.text-[var(--color-subtle)]]="!enCurso"
-              >
-                {{ completado ? 'Completado' : enCurso ? 'En curso' : 'Pendiente' }}
+              </span>
+              <span class="text-[11px] font-semibold text-[var(--color-subtle)]">
+                {{ completado ? 'Listo' : enCurso ? 'Actual' : '' }}
               </span>
             </button>
           }
+        </div>
+
+        <!-- Formulario inline para cambiar estado y dirección de destino -->
+        <div class="space-y-2 border-t border-[var(--color-line)] pt-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <select
+              aria-label="Seleccionar nuevo estado logístico"
+              [value]="estadoEditado()"
+              (change)="onCambioEstadoEditado($event)"
+              [disabled]="trackingStore.etapaActiva() === 'Entregado'"
+              class="rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-2.5 py-1.5 text-xs outline-none focus:border-[var(--color-ink)]"
+            >
+              @for (etapa of etapas; track etapa) {
+                <option [value]="etapa">{{ etiquetasEstado[etapa] }}</option>
+              }
+            </select>
+            <input
+              type="text"
+              appStrictInput="address"
+              [value]="direccionEditada()"
+              (input)="onCambioDireccionEditada($event)"
+              [disabled]="trackingStore.etapaActiva() === 'Entregado'"
+              placeholder="Nueva dirección destino"
+              class="rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-2.5 py-1.5 text-xs outline-none focus:border-[var(--color-ink)]"
+            />
+          </div>
+          <div class="flex gap-2">
+            <input
+              type="text"
+              maxlength="250"
+              [value]="observacionEditada()"
+              (input)="onCambioObservacionEditada($event)"
+              [disabled]="trackingStore.etapaActiva() === 'Entregado'"
+              placeholder="Observación logística (opcional)"
+              class="flex-1 rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-2.5 py-1.5 text-xs outline-none focus:border-[var(--color-ink)]"
+            />
+            <button
+              type="button"
+              [disabled]="trackingStore.etapaActiva() === 'Entregado' || trackingStore.actualizandoSeguimiento()"
+              (click)="guardarSeguimiento()"
+              class="cursor-pointer rounded-full bg-[var(--color-ink)] px-3.5 py-1.5 text-[11px] font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {{ trackingStore.actualizandoSeguimiento() ? 'Guardando...' : 'Guardar' }}
+            </button>
+          </div>
         </div>
       </section>
 
@@ -613,3 +692,13 @@
     }
   </div>
 </div>
+
+@if (modalImpresion(); as tipoDoc) {
+  @if (trackingStore.detalleActivo(); as detalleImp) {
+    <app-print-dialog-modal
+      [envio]="detalleImp"
+      [tipo]="tipoDoc"
+      (cerrar)="modalImpresion.set(null)"
+    />
+  }
+}
