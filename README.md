@@ -1,5 +1,8 @@
 ﻿# Plataforma Logística — Frontend (Angular 21 + Signals + Tailwind)
 
+Podras ingresar y verla en linea aqui https://crm.jklodevs.com
+
+
 Esta es la interfaz web operativa de la plataforma logística, diseñada para trabajar en entornos **On-Premise** conectada al backend .NET 9 vía REST y **SignalR** en tiempo real. Está construida 100 % con componentes **Standalone**, **Zoneless** y reactividad con **Angular Signals**.
 
 ![Arquitectura On-Premise Frontend](docs/arquitectura-onpremise-frontend.jpg)

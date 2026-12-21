@@ -5,6 +5,7 @@ import {
   HubConnectionState,
   LogLevel
 } from '@microsoft/signalr';
+import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { TrackingStore } from '../application/tracking.store';
@@ -27,8 +28,9 @@ export class TrackingRealtimeService {
     if (!this.authService.isAuthenticated()) return;
     if (this.conexion && this.conexion.state !== HubConnectionState.Disconnected) return;
 
+    const basePrefix = environment.apiUrl.replace(/\/api\/v1$/, '');
     this.conexion = new HubConnectionBuilder()
-      .withUrl('/hubs/tracking', {
+      .withUrl(`${basePrefix}/hubs/tracking`, {
         accessTokenFactory: () => this.authService.token() ?? ''
       })
       .withAutomaticReconnect()
