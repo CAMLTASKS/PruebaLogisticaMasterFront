@@ -1,0 +1,92 @@
+<header class="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[var(--color-surface)] py-3.5 print:hidden">
+  <div class="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-5 px-6">
+    <a routerLink="/tracking" class="flex items-center gap-3 text-[var(--color-ink)] no-underline">
+      <app-icon name="brand-logo" [size]="32" [multicolor]="true" />
+      <div class="leading-tight">
+        <span class="block font-[var(--font-display)] text-[15px] font-bold tracking-tight">
+          Inter Rapidísimo
+        </span>
+        <span class="block text-[11px] font-medium text-[var(--color-muted)]">
+          Logística Colombia · SPA
+        </span>
+      </div>
+    </a>
+
+    <nav class="flex items-center gap-7 overflow-x-auto" aria-label="Navegación principal">
+      <a
+        routerLink="/tracking"
+        routerLinkActive="!text-[var(--color-ink)] !font-semibold border-b-2 border-[var(--color-ink)]"
+        class="whitespace-nowrap py-2 text-[13px] font-medium text-[var(--color-muted)] transition hover:text-[var(--color-ink)]"
+      >
+        Rastreo
+      </a>
+      @if (authService.esCoordinador()) {
+        <a
+          routerLink="/reports"
+          routerLinkActive="!text-[var(--color-ink)] !font-semibold border-b-2 border-[var(--color-ink)]"
+          class="whitespace-nowrap py-2 text-[13px] font-medium text-[var(--color-muted)] transition hover:text-[var(--color-ink)]"
+        >
+          Administración
+        </a>
+        <a
+          routerLink="/admin"
+          routerLinkActive="!text-[var(--color-ink)] !font-semibold border-b-2 border-[var(--color-ink)]"
+          class="whitespace-nowrap py-2 text-[13px] font-medium text-[var(--color-muted)] transition hover:text-[var(--color-ink)]"
+        >
+          Parametrías
+        </a>
+      }
+      <a
+        routerLink="/shipments"
+        routerLinkActive="!text-[var(--color-ink)] !font-semibold border-b-2 border-[var(--color-ink)]"
+        class="whitespace-nowrap py-2 text-[13px] font-medium text-[var(--color-muted)] transition hover:text-[var(--color-ink)]"
+      >
+        + Nuevo Envío
+      </a>
+    </nav>
+
+    <div class="flex flex-wrap items-center gap-3">
+      @if (trackingStore.envios().length > 0) {
+        <select
+          aria-label="Seleccionar guía activa"
+          [value]="trackingStore.envioActivo()?.numeroRemesa ?? ''"
+          (change)="onCambioGuiaRapida($event)"
+          class="rounded-[10px] border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-ink)] outline-none focus:border-[var(--color-ink)]"
+        >
+          <option value="">Todas las guías ({{ trackingStore.envios().length }})</option>
+          @for (envio of trackingStore.envios(); track envio.numeroRemesa) {
+            <option [value]="envio.numeroRemesa">
+              Guía #{{ envio.numeroRemesa }} · {{ envio.ciudadDestino }}
+            </option>
+          }
+        </select>
+      }
+
+      <span
+        class="rounded-full px-2.5 py-1 text-[11px] font-bold"
+        [class.bg-[var(--color-brand-soft)]]="authService.esCoordinador()"
+        [class.text-[var(--color-brand)]]="authService.esCoordinador()"
+        [class.bg-[var(--color-canvas)]]="!authService.esCoordinador()"
+        [class.text-[var(--color-muted)]]="!authService.esCoordinador()"
+      >
+        {{ authService.esCoordinador() ? 'Coordinador' : 'Operador' }}
+      </span>
+
+      <div
+        class="inline-flex items-center gap-2 rounded-[10px] border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-ink)]"
+        title="Sesión JWT activa"
+      >
+        <span class="h-2 w-2 rounded-full bg-[var(--color-success)]"></span>
+        <span class="font-mono tabular-nums">{{ tiempoRestanteJwt() }}</span>
+      </div>
+
+      <button
+        type="button"
+        (click)="cerrarSesion()"
+        class="cursor-pointer rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-1.5 text-[13px] font-semibold text-[var(--color-ink)] transition hover:border-[var(--color-ink)]"
+      >
+        Salir
+      </button>
+    </div>
+  </div>
+</header>
