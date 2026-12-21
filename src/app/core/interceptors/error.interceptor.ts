@@ -28,7 +28,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
             'No tienes permisos para acceder a este recurso con tu rol actual.',
             'warning'
           );
-          if (router.url.startsWith('/reports')) {
+          if (router.url.startsWith('/reports') || router.url.startsWith('/admin')) {
             void router.navigate(['/tracking']);
           }
         } else if (error.status === 429) {

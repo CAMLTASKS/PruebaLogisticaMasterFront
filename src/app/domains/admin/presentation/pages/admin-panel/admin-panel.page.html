@@ -1,0 +1,392 @@
+<div class="mx-auto w-full max-w-[1280px] space-y-6 px-6 py-8">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <span class="inline-flex items-center gap-2 rounded-full bg-[var(--color-brand-soft)] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand)]">
+        Gobierno Operativo · Coordinador
+      </span>
+      <h1 class="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-tight text-[var(--color-ink)]">
+        Parametrías y Administración de Usuarios
+      </h1>
+      <p class="mt-1 text-[13px] text-[var(--color-muted)]">
+        Ajuste tarifas en vivo sin recompilar, controle escalas de seguro y gestione accesos por rol.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="adminStore.cargarTodo()"
+      [disabled]="adminStore.cargando()"
+      class="inline-flex items-center gap-2 rounded-[10px] border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-[13px] font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)] disabled:opacity-50"
+    >
+      @if (adminStore.cargando()) {
+        <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--color-ink)] border-t-transparent"></span>
+        Sincronizando...
+      } @else {
+        Recargar configuración
+      }
+    </button>
+  </header>
+
+  @if (adminStore.error(); as mensajeError) {
+    <div class="rounded-[12px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] font-medium text-red-700">
+      {{ mensajeError }}
+    </div>
+  }
+
+  <nav class="flex flex-wrap gap-2 border-b border-[var(--color-line)] pb-3" aria-label="Secciones de administración">
+    <button
+      type="button"
+      (click)="seleccionarPestana('parametros')"
+      class="rounded-[10px] px-4 py-2 text-[13px] font-semibold transition"
+      [class.bg-[var(--color-ink)]]="pestanaActiva() === 'parametros'"
+      [class.text-white]="pestanaActiva() === 'parametros'"
+      [class.bg-[var(--color-surface)]]="pestanaActiva() !== 'parametros'"
+      [class.text-[var(--color-muted)]]="pestanaActiva() !== 'parametros'"
+      [class.border]="pestanaActiva() !== 'parametros'"
+      [class.border-[var(--color-line)]]="pestanaActiva() !== 'parametros'"
+    >
+      Parámetros Tarifarios ({{ adminStore.parametros().length }})
+    </button>
+
+    <button
+      type="button"
+      (click)="seleccionarPestana('rangos')"
+      class="rounded-[10px] px-4 py-2 text-[13px] font-semibold transition"
+      [class.bg-[var(--color-ink)]]="pestanaActiva() === 'rangos'"
+      [class.text-white]="pestanaActiva() === 'rangos'"
+      [class.bg-[var(--color-surface)]]="pestanaActiva() !== 'rangos'"
+      [class.text-[var(--color-muted)]]="pestanaActiva() !== 'rangos'"
+      [class.border]="pestanaActiva() !== 'rangos'"
+      [class.border-[var(--color-line)]]="pestanaActiva() !== 'rangos'"
+    >
+      Escalas de Valor ({{ adminStore.rangos().length }})
+    </button>
+
+    <button
+      type="button"
+      (click)="seleccionarPestana('usuarios')"
+      class="rounded-[10px] px-4 py-2 text-[13px] font-semibold transition"
+      [class.bg-[var(--color-ink)]]="pestanaActiva() === 'usuarios'"
+      [class.text-white]="pestanaActiva() === 'usuarios'"
+      [class.bg-[var(--color-surface)]]="pestanaActiva() !== 'usuarios'"
+      [class.text-[var(--color-muted)]]="pestanaActiva() !== 'usuarios'"
+      [class.border]="pestanaActiva() !== 'usuarios'"
+      [class.border-[var(--color-line)]]="pestanaActiva() !== 'usuarios'"
+    >
+      Usuarios y Roles ({{ adminStore.usuarios().length }})
+    </button>
+  </nav>
+
+  @if (pestanaActiva() === 'parametros') {
+    <section class="overflow-hidden rounded-[16px] border border-[var(--color-line)] bg-[var(--color-surface)]">
+      <div class="border-b border-[var(--color-line)] px-6 py-4">
+        <h2 class="font-[var(--font-display)] text-base font-bold text-[var(--color-ink)]">
+          Parámetros Tarifarios y Límites Operativos
+        </h2>
+        <p class="mt-0.5 text-[12px] text-[var(--color-muted)]">
+          Cualquier modificación impacta de inmediato la liquidación de nuevas remesas (Zero-Trust en servidor).
+        </p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-[13px]">
+          <thead class="bg-[var(--color-canvas)] text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted)]">
+            <tr>
+              <th class="px-6 py-3">Clave</th>
+              <th class="px-6 py-3">Descripción</th>
+              <th class="px-6 py-3">Actualizado (UTC)</th>
+              <th class="px-6 py-3">Valor Decimal</th>
+              <th class="px-6 py-3 text-right">Acción</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--color-line)]">
+            @for (param of adminStore.parametros(); track param.clave) {
+              <tr class="hover:bg-[var(--color-canvas)]/50">
+                <td class="px-6 py-3.5 font-mono text-[12px] font-semibold text-[var(--color-ink)]">
+                  {{ param.clave }}
+                </td>
+                <td class="px-6 py-3.5 text-[var(--color-muted)]">
+                  {{ param.descripcion }}
+                </td>
+                <td class="px-6 py-3.5 text-[12px] text-[var(--color-muted)]">
+                  {{ param.fechaActualizacionUtc | date:'dd/MM/yyyy HH:mm' }}
+                </td>
+                <td class="px-6 py-3.5">
+                  <input
+                    type="text"
+                    appStrictInput="decimal"
+                    [attr.aria-label]="'Valor para ' + param.clave"
+                    [value]="valorBorradorParametro(param.clave, param.valorDecimal)"
+                    (input)="alEditarParametro(param.clave, $event)"
+                    class="w-36 rounded-[10px] border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 font-mono text-[13px] font-semibold text-[var(--color-ink)] outline-none focus:border-[var(--color-ink)]"
+                  />
+                </td>
+                <td class="px-6 py-3.5 text-right">
+                  <button
+                    type="button"
+                    (click)="alGuardarParametro(param.clave, param.valorDecimal)"
+                    [disabled]="adminStore.guardando()"
+                    class="rounded-[10px] bg-[var(--color-ink)] px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                  >
+                    Guardar
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="px-6 py-8 text-center text-[13px] text-[var(--color-muted)]">
+                  No hay parámetros tarifarios cargados.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (pestanaActiva() === 'rangos') {
+    <section class="overflow-hidden rounded-[16px] border border-[var(--color-line)] bg-[var(--color-surface)]">
+      <div class="border-b border-[var(--color-line)] px-6 py-4">
+        <h2 class="font-[var(--font-display)] text-base font-bold text-[var(--color-ink)]">
+          Escalas de Valor Declarado
+        </h2>
+        <p class="mt-0.5 text-[12px] text-[var(--color-muted)]">
+          Configure la tasa porcentual de recargo (ej. 0.02 equivale a 2%) y habilite o deshabilite tramos.
+        </p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-[13px]">
+          <thead class="bg-[var(--color-canvas)] text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted)]">
+            <tr>
+              <th class="px-6 py-3">Tramo (COP)</th>
+              <th class="px-6 py-3">Tasa Vigente</th>
+              <th class="px-6 py-3">Nueva Tasa (0 - 1)</th>
+              <th class="px-6 py-3">Estado</th>
+              <th class="px-6 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--color-line)]">
+            @for (rango of adminStore.rangos(); track rango.id) {
+              <tr class="hover:bg-[var(--color-canvas)]/50">
+                <td class="px-6 py-3.5 font-medium text-[var(--color-ink)]">
+                  {{ rango.montoMinimoExclusivo | currency:'COP':'symbol-narrow':'1.0-0' }}
+                  —
+                  {{ rango.montoMaximoInclusivo | currency:'COP':'symbol-narrow':'1.0-0' }}
+                </td>
+                <td class="px-6 py-3.5 font-mono text-[13px] font-semibold text-[var(--color-ink)]">
+                  {{ rango.tasaRecargo | percent:'1.1-2' }}
+                </td>
+                <td class="px-6 py-3.5">
+                  <input
+                    type="text"
+                    appStrictInput="decimal"
+                    [attr.aria-label]="'Tasa de recargo para rango ' + rango.id"
+                    [value]="valorBorradorTasa(rango)"
+                    (input)="alEditarTasaRango(rango.id, $event)"
+                    class="w-28 rounded-[10px] border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 font-mono text-[13px] font-semibold text-[var(--color-ink)] outline-none focus:border-[var(--color-ink)]"
+                  />
+                </td>
+                <td class="px-6 py-3.5">
+                  <button
+                    type="button"
+                    (click)="alAlternarEstadoRango(rango)"
+                    [disabled]="adminStore.guardando()"
+                    class="rounded-full px-3 py-1 text-[11px] font-bold transition"
+                    [class.bg-[var(--color-success-soft)]]="rango.activo"
+                    [class.text-[var(--color-success)]]="rango.activo"
+                    [class.bg-[var(--color-warning-soft)]]="!rango.activo"
+                    [class.text-[var(--color-warning)]]="!rango.activo"
+                  >
+                    {{ rango.activo ? 'Activo' : 'Inactivo' }}
+                  </button>
+                </td>
+                <td class="px-6 py-3.5 text-right">
+                  <button
+                    type="button"
+                    (click)="alGuardarRango(rango)"
+                    [disabled]="adminStore.guardando()"
+                    class="rounded-[10px] bg-[var(--color-ink)] px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                  >
+                    Guardar tasa
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="px-6 py-8 text-center text-[13px] text-[var(--color-muted)]">
+                  No hay escalas registradas.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (pestanaActiva() === 'usuarios') {
+    <div class="grid gap-6 lg:grid-cols-[360px_1fr]">
+      <section class="rounded-[16px] border border-[var(--color-line)] bg-[var(--color-surface)] p-6">
+        <h2 class="font-[var(--font-display)] text-base font-bold text-[var(--color-ink)]">
+          Crear Nuevo Usuario
+        </h2>
+        <p class="mt-0.5 text-[12px] text-[var(--color-muted)]">
+          La contraseña se encripta con BCrypt en el servidor antes de persistir.
+        </p>
+
+        <form [formGroup]="formularioUsuario" (ngSubmit)="alCrearUsuario()" class="mt-5 space-y-4">
+          <div>
+            <label for="admin-usuario" class="mb-1.5 block text-[12px] font-semibold text-[var(--color-ink)]">
+              Nombre de usuario
+            </label>
+            <input
+              id="admin-usuario"
+              type="text"
+              appStrictInput="username"
+              formControlName="nombreUsuario"
+              placeholder="ej. operador.norte"
+              class="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2 text-[13px] text-[var(--color-ink)] outline-none focus:border-[var(--color-ink)]"
+            />
+          </div>
+
+          <div>
+            <label for="admin-nombre" class="mb-1.5 block text-[12px] font-semibold text-[var(--color-ink)]">
+              Nombre completo
+            </label>
+            <input
+              id="admin-nombre"
+              type="text"
+              appStrictInput="letters"
+              formControlName="nombreCompleto"
+              placeholder="ej. Laura Gómez"
+              class="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2 text-[13px] text-[var(--color-ink)] outline-none focus:border-[var(--color-ink)]"
+            />
+          </div>
+
+          <div>
+            <label for="admin-correo" class="mb-1.5 block text-[12px] font-semibold text-[var(--color-ink)]">
+              Correo corporativo
+            </label>
+            <input
+              id="admin-correo"
+              type="email"
+              formControlName="correo"
+              placeholder="laura.gomez@interrapidisimo.com"
+              class="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2 text-[13px] text-[var(--color-ink)] outline-none focus:border-[var(--color-ink)]"
+            />
+          </div>
+
+          <div>
+            <label for="admin-clave" class="mb-1.5 block text-[12px] font-semibold text-[var(--color-ink)]">
+              Contraseña inicial (mín. 8 caracteres)
+            </label>
+            <input
+              id="admin-clave"
+              type="password"
+              formControlName="contrasena"
+              placeholder="••••••••"
+              class="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2 text-[13px] text-[var(--color-ink)] outline-none focus:border-[var(--color-ink)]"
+            />
+          </div>
+
+          <div>
+            <label for="admin-rol" class="mb-1.5 block text-[12px] font-semibold text-[var(--color-ink)]">
+              Rol asignado
+            </label>
+            <select
+              id="admin-rol"
+              formControlName="rol"
+              class="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2 text-[13px] font-medium text-[var(--color-ink)] outline-none focus:border-[var(--color-ink)]"
+            >
+              <option value="OperadorLogistico">Operador Logístico</option>
+              <option value="CoordinadorLogistico">Coordinador Logístico</option>
+            </select>
+          </div>
+
+          <button
+            type="submit"
+            [disabled]="formularioUsuario.invalid || adminStore.guardando()"
+            class="w-full rounded-[10px] bg-[var(--color-ink)] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            @if (adminStore.guardando()) {
+              Creando usuario...
+            } @else {
+              Crear Usuario
+            }
+          </button>
+        </form>
+      </section>
+
+      <section class="overflow-hidden rounded-[16px] border border-[var(--color-line)] bg-[var(--color-surface)]">
+        <div class="border-b border-[var(--color-line)] px-6 py-4">
+          <h2 class="font-[var(--font-display)] text-base font-bold text-[var(--color-ink)]">
+            Directorio de Usuarios
+          </h2>
+          <p class="mt-0.5 text-[12px] text-[var(--color-muted)]">
+            Gestione permisos de rol y habilitación de acceso en tiempo real.
+          </p>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left text-[13px]">
+            <thead class="bg-[var(--color-canvas)] text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted)]">
+              <tr>
+                <th class="px-5 py-3">Usuario</th>
+                <th class="px-5 py-3">Correo</th>
+                <th class="px-5 py-3">Rol</th>
+                <th class="px-5 py-3">Estado</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--color-line)]">
+              @for (usuario of adminStore.usuarios(); track usuario.id) {
+                <tr class="hover:bg-[var(--color-canvas)]/50">
+                  <td class="px-5 py-3.5">
+                    <div class="font-semibold text-[var(--color-ink)]">{{ usuario.nombreCompleto }}</div>
+                    <div class="font-mono text-[11px] text-[var(--color-muted)]">&#64;{{ usuario.nombreUsuario }}</div>
+                  </td>
+                  <td class="px-5 py-3.5 text-[12px] text-[var(--color-muted)]">
+                    {{ usuario.correo }}
+                  </td>
+                  <td class="px-5 py-3.5">
+                    <select
+                      [attr.aria-label]="'Rol de ' + usuario.nombreUsuario"
+                      [value]="usuario.rol"
+                      (change)="alCambiarRolUsuario(usuario, $event)"
+                      [disabled]="adminStore.guardando()"
+                      class="rounded-[10px] border border-[var(--color-line)] bg-[var(--color-surface)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--color-ink)] outline-none focus:border-[var(--color-ink)]"
+                    >
+                      <option value="OperadorLogistico">Operador Logístico</option>
+                      <option value="CoordinadorLogistico">Coordinador Logístico</option>
+                    </select>
+                  </td>
+                  <td class="px-5 py-3.5">
+                    <button
+                      type="button"
+                      (click)="alAlternarEstadoUsuario(usuario)"
+                      [disabled]="adminStore.guardando()"
+                      class="rounded-full px-3 py-1 text-[11px] font-bold transition"
+                      [class.bg-[var(--color-success-soft)]]="usuario.activo"
+                      [class.text-[var(--color-success)]]="usuario.activo"
+                      [class.bg-[var(--color-warning-soft)]]="!usuario.activo"
+                      [class.text-[var(--color-warning)]]="!usuario.activo"
+                    >
+                      {{ usuario.activo ? 'Activo' : 'Inactivo' }}
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="px-5 py-8 text-center text-[13px] text-[var(--color-muted)]">
+                    No hay usuarios registrados.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  }
+</div>

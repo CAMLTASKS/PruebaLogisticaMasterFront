@@ -539,7 +539,15 @@
         <div class="flex items-center justify-between gap-2">
           <div>
             <span class="block text-[15px] font-extrabold text-[var(--color-ink)]">Seguimiento logístico</span>
-            <span class="text-[11px] font-semibold text-[var(--color-brand)]">
+            <span
+              class="mt-0.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+              [class.bg-[var(--color-success-soft)]]="trackingStore.etapaActiva() === 'Entregado'"
+              [class.text-[var(--color-success)]]="trackingStore.etapaActiva() === 'Entregado'"
+              [class.bg-[var(--color-danger-soft)]]="trackingStore.etapaActiva() === 'Novedad'"
+              [class.text-[var(--color-danger)]]="trackingStore.etapaActiva() === 'Novedad'"
+              [class.bg-[var(--color-brand-soft)]]="trackingStore.etapaActiva() !== 'Entregado' && trackingStore.etapaActiva() !== 'Novedad'"
+              [class.text-[var(--color-brand)]]="trackingStore.etapaActiva() !== 'Entregado' && trackingStore.etapaActiva() !== 'Novedad'"
+            >
               {{ etiquetasEstado[trackingStore.etapaActiva()] }}
             </span>
           </div>
@@ -547,47 +555,44 @@
             type="button"
             [disabled]="trackingStore.etapaActiva() === 'Entregado' || trackingStore.actualizandoSeguimiento()"
             (click)="avanzarEtapa()"
-            class="cursor-pointer rounded-full bg-[var(--color-canvas)] px-3 py-1 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-line)] disabled:cursor-not-allowed disabled:opacity-50"
+            class="cursor-pointer rounded-full bg-[var(--color-brand)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--color-brand-dark)] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Avanzar
+            {{ trackingStore.actualizandoSeguimiento() ? 'Actualizando...' : 'Siguiente etapa →' }}
           </button>
         </div>
 
-        <div class="grid max-h-[135px] grid-cols-1 gap-1 overflow-y-auto pr-1">
+        <!-- Píldoras interactivas de estados -->
+        <div class="flex flex-wrap gap-1.5">
           @for (etapa of etapas; track etapa; let i = $index) {
             @let completado = i < indiceEtapaActual() || (etapa === 'Entregado' && trackingStore.etapaActiva() === 'Entregado');
-            @let enCurso = etapa === trackingStore.etapaActiva() && etapa !== 'Entregado';
+            @let enCurso = etapa === trackingStore.etapaActiva();
             <button
               type="button"
               [disabled]="trackingStore.etapaActiva() === 'Entregado' || trackingStore.actualizandoSeguimiento()"
               (click)="seleccionarEtapa(etapa)"
-              class="flex cursor-pointer items-center justify-between gap-2 border-b border-[var(--color-line)] py-1.5 text-left text-xs transition last:border-b-0 hover:text-[var(--color-brand)] disabled:cursor-not-allowed"
+              class="cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition disabled:cursor-not-allowed"
+              [class.border-[var(--color-brand)]]="enCurso"
+              [class.bg-[var(--color-brand)]]="enCurso"
+              [class.text-white]="enCurso"
+              [class.border-[#B9E2CE]]="!enCurso && completado"
+              [class.bg-[var(--color-success-soft)]]="!enCurso && completado"
+              [class.text-[var(--color-success)]]="!enCurso && completado"
+              [class.border-[var(--color-line)]]="!enCurso && !completado"
+              [class.bg-[var(--color-canvas)]]="!enCurso && !completado"
+              [class.text-[var(--color-muted)]]="!enCurso && !completado"
             >
-              <span class="flex items-center gap-2">
-                @if (completado) {
-                  <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--color-success)] text-[10px] font-bold text-white">
-                    ✓
-                  </span>
-                } @else if (enCurso) {
-                  <span class="inline-flex h-4 w-4 items-center justify-center rounded-full border-2 border-[var(--color-brand)] bg-white">
-                    <span class="h-1.5 w-1.5 rounded-full bg-[var(--color-brand)]"></span>
-                  </span>
-                } @else {
-                  <span class="inline-block h-4 w-4 rounded-full border border-[var(--color-subtle)] bg-white"></span>
-                }
-                <span [class.font-bold]="enCurso || completado" [class.text-[var(--color-brand)]]="enCurso">
-                  {{ etiquetasEstado[etapa] }}
-                </span>
-              </span>
-              <span class="text-[11px] font-semibold text-[var(--color-subtle)]">
-                {{ completado ? 'Listo' : enCurso ? 'Actual' : '' }}
-              </span>
+              {{ completado && !enCurso ? '✓ ' : '' }}{{ etiquetasEstado[etapa] }}
             </button>
           }
         </div>
 
-        <!-- Formulario inline para cambiar estado y dirección de destino -->
+        <!-- Dirección actual y actualización operativa -->
         <div class="space-y-2 border-t border-[var(--color-line)] pt-3 text-xs">
+          <div class="flex items-center justify-between gap-2 rounded-xl bg-[var(--color-canvas)] px-3 py-1.5 text-[11px]">
+            <span class="font-semibold text-[var(--color-muted)]">Entrega actual:</span>
+            <strong class="truncate text-[var(--color-ink)]">{{ activo.direccionDestino }}</strong>
+          </div>
+
           <div class="grid grid-cols-2 gap-2">
             <select
               aria-label="Seleccionar nuevo estado logístico"

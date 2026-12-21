@@ -646,13 +646,36 @@
           <button
             type="submit"
             [disabled]="formularioBloqueado()"
-            class="mt-6 w-full cursor-pointer rounded-full bg-[var(--color-brand)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-dark)] disabled:cursor-not-allowed disabled:opacity-50"
+            class="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--color-brand)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-dark)] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {{ shipmentStore.enviando() ? 'Procesando admisión...' : 'Confirmar y Emitir Remesa' }}
+            @if (shipmentStore.enviando()) {
+              <span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+              <span>Procesando admisión...</span>
+            } @else {
+              <span>Confirmar y Emitir Remesa</span>
+            }
           </button>
         </div>
       </aside>
     </form>
+
+    @if (shipmentStore.enviando()) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+        role="status"
+        aria-live="polite"
+      >
+        <div class="animate-toast-in flex w-full max-w-sm flex-col items-center rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-7 text-center shadow-2xl">
+          <span class="h-10 w-10 animate-spin rounded-full border-4 border-[var(--color-brand-soft)] border-t-[var(--color-brand)]"></span>
+          <h3 class="mt-4 font-[var(--font-display)] text-lg font-extrabold text-[var(--color-ink)]">
+            Emitiendo guía y factura
+          </h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-[var(--color-muted)]">
+            Recalculando tarifa en dominio, reservando consecutivo atómico en MySQL y generando factura al remitente...
+          </p>
+        </div>
+      </div>
+    }
   }
 
   @if (shipmentStore.alertaModal(); as alertaActiva) {

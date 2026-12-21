@@ -42,6 +42,14 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'admin',
+        canActivate: [coordinatorGuard],
+        loadComponent: () =>
+          import('./domains/admin/presentation/pages/admin-panel/admin-panel.page').then(
+            (m) => m.AdminPanelPage
+          )
+      },
+      {
         path: '',
         pathMatch: 'full',
         redirectTo: 'tracking'
