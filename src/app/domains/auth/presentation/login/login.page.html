@@ -1,0 +1,235 @@
+<main class="min-h-screen bg-canvas py-10 px-4 sm:px-8">
+  <div class="mx-auto w-full max-w-[1360px]">
+    <!-- Cabecera superior del Login -->
+    <header class="mb-10 lg:mb-16 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3 text-ink">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M18 3L31 10.5V25.5L18 33L5 25.5V10.5L18 3Z" fill="#121212" />
+          <path d="M18 3L31 10.5L18 18L5 10.5L18 3Z" fill="#3A3A3C" />
+          <path d="M18 18L31 10.5V15.5L18 23L5 15.5V10.5L18 18Z" fill="#FFFFFF" />
+          <path d="M18 18V33" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+        <div>
+          <span class="block font-display text-base font-semibold leading-tight">Inter Rapidísimo</span>
+          <span class="block text-xs text-muted">Portal de operadores</span>
+        </div>
+      </div>
+
+      <span class="inline-flex items-center gap-2 text-[13px] text-muted">
+        <span class="pulse-dot bg-success"></span>
+        Sesión protegida con JWT
+      </span>
+    </header>
+
+    <!-- Bento Grid 7 / 5 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+      <!-- Columna izquierda: Hero editorial + Red nacional + KPIs -->
+      <section class="lg:col-span-7">
+        <h1 class="font-display text-4xl sm:text-5xl xl:text-[56px] font-semibold leading-[1.02] max-w-[12ch] text-ink">
+          Cada envío, liquidado y rastreado en un solo lugar.
+        </h1>
+
+        <p class="mt-6 mb-10 text-lg sm:text-xl text-muted max-w-[34ch] leading-[1.45]">
+          Admite, cotiza, factura y sigue la ruta de cada remesa por las 32 capitales del país.
+        </p>
+
+        <!-- Mapa editorial de red logística nacional -->
+        <div class="relative w-full h-[300px] sm:h-[340px] rounded-[18px] overflow-hidden bg-[#E9ECF1] border border-line select-none">
+          <div class="absolute top-3.5 left-3.5 z-10 pointer-events-none">
+            <span class="inline-flex items-center gap-2 bg-surface border border-line rounded-[10px] px-3 py-1.5 text-[13px] font-semibold text-ink">
+              <span class="pulse-dot bg-brand"></span>
+              Red logística nacional · 32 capitales DANE
+            </span>
+          </div>
+
+          <svg viewBox="0 0 800 340" class="w-full h-full block" aria-label="Mapa esquemático de rutas Colombia">
+            <defs>
+              <pattern id="grid-bg" width="32" height="32" patternUnits="userSpaceOnUse">
+                <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#DDE1E8" stroke-width="1" />
+              </pattern>
+            </defs>
+            <rect width="800" height="340" fill="url(#grid-bg)" />
+
+            <!-- Rutas troncales -->
+            <g stroke="#2F62B5" stroke-opacity="0.28" stroke-width="2" fill="none" stroke-dasharray="5 5">
+              <path d="M 390 175 Q 345 130 315 118" />
+              <path d="M 390 175 Q 350 75 355 52" />
+              <path d="M 390 175 Q 320 195 275 215" />
+              <path d="M 390 175 Q 435 125 460 112" />
+              <path d="M 390 175 Q 465 200 505 225" />
+            </g>
+
+            <!-- Ruta destacada Bogotá - Medellín -->
+            <path d="M 390 175 Q 345 130 315 118" stroke="#2F62B5" stroke-width="2.6" fill="none" />
+
+            <!-- Nodos principales -->
+            <g font-family="Instrument Sans, sans-serif" font-size="11" font-weight="600" fill="#121212">
+              <circle cx="390" cy="175" r="7" fill="#121212" stroke="#FFFFFF" stroke-width="2.5" />
+              <text x="403" y="179">Bogotá, D.C. (11001)</text>
+
+              <circle cx="315" cy="118" r="5.5" fill="#2F62B5" stroke="#FFFFFF" stroke-width="2" />
+              <text x="242" y="112">Medellín (05001)</text>
+
+              <circle cx="355" cy="52" r="5" fill="#2F62B5" stroke="#FFFFFF" stroke-width="2" />
+              <text x="366" y="55">Barranquilla (08001)</text>
+
+              <circle cx="275" cy="215" r="5" fill="#2F62B5" stroke="#FFFFFF" stroke-width="2" />
+              <text x="218" y="234">Cali (76001)</text>
+
+              <circle cx="460" cy="112" r="4.5" fill="#1E7A52" stroke="#FFFFFF" stroke-width="2" />
+              <text x="470" y="115">Bucaramanga (68001)</text>
+
+              <circle cx="505" cy="225" r="4.5" fill="#1E7A52" stroke="#FFFFFF" stroke-width="2" />
+              <text x="515" y="229">Villavicencio (50001)</text>
+            </g>
+          </svg>
+
+          <div class="absolute bottom-3.5 right-3.5 z-10">
+            <span class="inline-flex items-center bg-surface border border-line rounded-[10px] px-3 py-1.5 text-xs font-medium text-muted">
+              Validación estricta en servidor · Zero-Trust
+            </span>
+          </div>
+        </div>
+
+        <!-- Tira de datos clave -->
+        <div class="mt-5 pt-4 border-t border-ink grid grid-cols-2 sm:grid-cols-4 gap-6">
+          <div>
+            <b class="block font-display text-lg font-semibold text-ink tabular-nums">$45.000</b>
+            <span class="text-xs text-muted">Tarifa base hasta 5 kg</span>
+          </div>
+          <div>
+            <b class="block font-display text-lg font-semibold text-ink tabular-nums">1,2 m³</b>
+            <span class="text-xs text-muted">Volumen máximo</span>
+          </div>
+          <div>
+            <b class="block font-display text-lg font-semibold text-ink tabular-nums">1000001</b>
+            <span class="text-xs text-muted">Primera remesa</span>
+          </div>
+          <div>
+            <b class="block font-display text-lg font-semibold text-ink tabular-nums">{{ horaColombia() }}</b>
+            <span class="text-xs text-muted">Colombia</span>
+          </div>
+        </div>
+
+        <!-- Código de barras decorativo Code 128 -->
+        <svg class="w-[200px] h-5 block mt-5 opacity-85" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">
+          <g fill="#121212">
+            <rect x="0" y="0" width="3" height="20" /><rect x="5" y="0" width="1" height="20" />
+            <rect x="9" y="0" width="4" height="20" /><rect x="16" y="0" width="2" height="20" />
+            <rect x="21" y="0" width="1" height="20" /><rect x="25" y="0" width="3" height="20" />
+            <rect x="31" y="0" width="2" height="20" /><rect x="36" y="0" width="4" height="20" />
+            <rect x="43" y="0" width="1" height="20" /><rect x="47" y="0" width="2" height="20" />
+            <rect x="52" y="0" width="3" height="20" /><rect x="58" y="0" width="1" height="20" />
+            <rect x="62" y="0" width="4" height="20" /><rect x="69" y="0" width="2" height="20" />
+            <rect x="74" y="0" width="1" height="20" /><rect x="78" y="0" width="3" height="20" />
+            <rect x="84" y="0" width="2" height="20" /><rect x="89" y="0" width="4" height="20" />
+            <rect x="96" y="0" width="1" height="20" /><rect x="100" y="0" width="3" height="20" />
+            <rect x="106" y="0" width="2" height="20" /><rect x="111" y="0" width="1" height="20" />
+            <rect x="115" y="0" width="4" height="20" /><rect x="122" y="0" width="2" height="20" />
+            <rect x="127" y="0" width="3" height="20" /><rect x="133" y="0" width="1" height="20" />
+            <rect x="137" y="0" width="2" height="20" /><rect x="142" y="0" width="4" height="20" />
+            <rect x="149" y="0" width="1" height="20" /><rect x="153" y="0" width="3" height="20" />
+            <rect x="159" y="0" width="2" height="20" /><rect x="164" y="0" width="4" height="20" />
+            <rect x="171" y="0" width="1" height="20" /><rect x="175" y="0" width="3" height="20" />
+            <rect x="181" y="0" width="2" height="20" /><rect x="186" y="0" width="1" height="20" />
+            <rect x="190" y="0" width="4" height="20" /><rect x="197" y="0" width="3" height="20" />
+          </g>
+        </svg>
+      </section>
+
+      <!-- Columna derecha: Tarjeta de Login -->
+      <section class="lg:col-span-5 bg-surface border border-line rounded-[20px] px-7 py-9 sm:px-10 sm:py-11 lg:mt-6">
+        <h2 class="font-display text-[32px] font-semibold leading-[1.1] text-ink">Inicia sesión</h2>
+        <p class="mt-2 mb-8 text-muted">Usa tu usuario de operador para continuar.</p>
+
+        @if (errorServidor()) {
+          <div
+            role="alert"
+            class="mb-5 rounded-xl border border-[#F0C6CB] bg-danger-soft px-3.5 py-3 text-[13px] font-medium text-[#8E2230]"
+          >
+            {{ errorServidor() }}
+          </div>
+        }
+
+        <form (submit)="iniciarSesion($event)" novalidate class="flex flex-col gap-5">
+          <!-- Usuario -->
+          <div class="flex flex-col gap-1.5">
+            <label for="login-user" class="text-sm font-medium text-ink">Usuario</label>
+            <input
+              id="login-user"
+              type="text"
+              autocomplete="username"
+              maxlength="50"
+              placeholder="Ej. admin.logistica"
+              appStrictInput="username"
+              [value]="usuario()"
+              (input)="actualizarUsuario($event)"
+              (blur)="usuarioTocado.set(true)"
+              [class.border-danger]="errorUsuario() !== null"
+              class="h-14 w-full rounded-xl border border-[#D9DBE0] bg-surface px-4 text-base text-ink placeholder:text-[#8A8D94] outline-none transition hover:border-[#B9BCC4] focus:border-ink focus:ring-3 focus:ring-brand/25"
+            />
+            <span class="min-h-4 text-xs font-medium text-danger">{{ errorUsuario() ?? '' }}</span>
+          </div>
+
+          <!-- Contraseña -->
+          <div class="flex flex-col gap-1.5">
+            <label for="login-pass" class="text-sm font-medium text-ink">Contraseña</label>
+            <div class="relative">
+              <input
+                id="login-pass"
+                [type]="mostrarContrasena() ? 'text' : 'password'"
+                autocomplete="current-password"
+                maxlength="128"
+                placeholder="Ingresa tu contraseña"
+                [value]="contrasena()"
+                (input)="actualizarContrasena($event)"
+                (blur)="contrasenaTocado.set(true)"
+                [class.border-danger]="errorContrasena() !== null"
+                class="h-14 w-full rounded-xl border border-[#D9DBE0] bg-surface pl-4 pr-20 text-base text-ink placeholder:text-[#8A8D94] outline-none transition hover:border-[#B9BCC4] focus:border-ink focus:ring-3 focus:ring-brand/25"
+              />
+              <button
+                type="button"
+                (click)="alternarVisibilidadContrasena()"
+                class="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-brand hover:text-brand-dark hover:underline cursor-pointer"
+              >
+                {{ mostrarContrasena() ? 'Ocultar' : 'Mostrar' }}
+              </button>
+            </div>
+            <span class="min-h-4 text-xs font-medium text-danger">{{ errorContrasena() ?? '' }}</span>
+          </div>
+
+          <!-- Botón submit -->
+          <button
+            type="submit"
+            [disabled]="!puedeEnviar()"
+            class="mt-1 h-14 w-full rounded-xl bg-ink px-5 text-base font-semibold text-white transition hover:bg-[#2A2A2C] active:scale-[0.98] disabled:bg-[#E0E1E4] disabled:text-white disabled:cursor-not-allowed cursor-pointer"
+          >
+            {{ cargando() ? 'Validando acceso...' : 'Iniciar sesión' }}
+          </button>
+        </form>
+
+        <p class="mt-6 text-center">
+          <button
+            type="button"
+            (click)="notificarRecuperacion()"
+            class="text-sm font-semibold text-brand hover:text-brand-dark hover:underline underline-offset-3 cursor-pointer"
+          >
+            Recuperar acceso
+          </button>
+        </p>
+
+        <div class="mt-8 pt-5 border-t border-line text-[13px] text-muted leading-relaxed">
+          Credenciales de prueba: usuario <strong class="font-semibold text-ink">admin.logistica</strong>,
+          contraseña <strong class="font-semibold text-ink">Admision2026*</strong>.<br />
+          <button
+            type="button"
+            (click)="autocompletarPrueba()"
+            class="mt-1 font-semibold text-brand hover:text-brand-dark hover:underline underline-offset-3 cursor-pointer"
+          >
+            Usar estas credenciales
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
