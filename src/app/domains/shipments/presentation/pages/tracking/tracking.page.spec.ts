@@ -35,8 +35,7 @@ describe('TrackingPage', () => {
     fixture.detectChanges();
     const texto = fixture.nativeElement.textContent as string;
     expect(texto).toContain('No hay envíos para mostrar');
-    expect(texto).toContain('Envío más pronto a entregar');
-    expect(texto).toContain('--:--');
+    expect(texto).toContain('Sin envíos pendientes por entregar');
   });
 
   it('debe mostrar "Selecciona un envío para mostrar" y luego cargar el detalle al seleccionarlo', () => {
@@ -68,7 +67,7 @@ describe('TrackingPage', () => {
     fixture.detectChanges();
     const textoSinSeleccion = fixture.nativeElement.textContent as string;
     expect(textoSinSeleccion).toContain('Selecciona un envío para mostrar');
-    expect(textoSinSeleccion).toContain('Envío más pronto a entregar');
+    expect(textoSinSeleccion).toContain('Próximo: #1000001');
 
     fixture.componentInstance.seleccionarEnvio(1000001);
 
@@ -141,7 +140,7 @@ describe('TrackingPage', () => {
 
     fixture.detectChanges();
     const textoConSeleccion = fixture.nativeElement.textContent as string;
-    expect(textoConSeleccion).toContain('Llegada estimada');
+    expect(textoConSeleccion).toContain('Envío activo');
     expect(textoConSeleccion).toContain('1000001');
     expect(textoConSeleccion).toContain('Carlos Mendoza');
     expect(textoConSeleccion).toContain('4.00 kg');

@@ -28,15 +28,15 @@ export const routes: Routes = [
       {
         path: 'shipments',
         loadComponent: () =>
-          import('./domains/shipments/presentation/pages/shipments-placeholder.page').then(
-            (m) => m.ShipmentsPlaceholderPage
+          import('./domains/shipments/presentation/pages/shipment-form/shipment-form.page').then(
+            (m) => m.ShipmentFormPage
           )
       },
       {
         path: 'reports',
         loadComponent: () =>
-          import('./domains/reports/presentation/pages/reports-placeholder.page').then(
-            (m) => m.ReportsPlaceholderPage
+          import('./domains/reports/presentation/pages/sales-report/sales-report.page').then(
+            (m) => m.SalesReportPage
           )
       },
       {

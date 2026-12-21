@@ -4,6 +4,9 @@ import { Observable } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/constants/api.constants';
 import { environment } from '../../../../environments/environment';
 import {
+  CrearEnvioSolicitud
+} from '../domain/models/pricing-config.model';
+import {
   EnvioRegistrado,
   ResultadoPaginado,
   ResumenEnvio
@@ -41,5 +44,12 @@ export class ShipmentApiService {
    */
   obtenerPorRemesa(numeroRemesa: number): Observable<EnvioRegistrado> {
     return this.http.get<EnvioRegistrado>(`${this.baseUrl}/${numeroRemesa}`);
+  }
+
+  /**
+   * Registra un nuevo envío en el backend (recalcula en dominio y emite consecutivo y factura).
+   */
+  crear(solicitud: CrearEnvioSolicitud): Observable<EnvioRegistrado> {
+    return this.http.post<EnvioRegistrado>(this.baseUrl, solicitud);
   }
 }

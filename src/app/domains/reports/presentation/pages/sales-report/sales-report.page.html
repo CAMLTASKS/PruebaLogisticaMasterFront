@@ -1,0 +1,224 @@
+<div class="mx-auto w-full max-w-[1280px] px-6">
+  <!-- KPIs -->
+  <section class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-5 py-4">
+      <p class="text-xs font-semibold text-[var(--color-muted)]">Ventas filtradas</p>
+      <p class="mt-1 font-[var(--font-display)] text-2xl font-extrabold tabular-nums text-[var(--color-ink)]">
+        {{ reportsStore.enviosFiltrados().length }}
+      </p>
+    </div>
+    <div class="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-5 py-4">
+      <p class="text-xs font-semibold text-[var(--color-muted)]">Facturación total (COP)</p>
+      <p class="mt-1 font-[var(--font-display)] text-2xl font-extrabold tabular-nums text-[var(--color-brand)]">
+        {{ reportsStore.totalFacturado() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+      </p>
+    </div>
+    <div class="flex items-center justify-between rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-5 py-4">
+      <div>
+        <p class="text-xs font-semibold text-[var(--color-muted)]">Operación</p>
+        <p class="mt-1 text-sm font-bold text-[var(--color-ink)]">Reimpresión inmediata</p>
+      </div>
+      <a
+        routerLink="/shipments"
+        class="rounded-full bg-[var(--color-brand)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--color-brand-dark)]"
+      >
+        + Nuevo Envío
+      </a>
+    </div>
+  </section>
+
+  <!-- Barra de búsqueda -->
+  <div
+    class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-3"
+  >
+    <div class="relative flex-1 min-w-[240px]">
+      <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-subtle)]">
+        <app-icon name="search" [size]="16" />
+      </span>
+      <input
+        type="text"
+        [value]="reportsStore.terminoBusqueda()"
+        (input)="onBuscar($event)"
+        placeholder="Buscar por número de remesa, ciudad o dirección..."
+        class="w-full rounded-full border border-[var(--color-line)] bg-[var(--color-canvas)] py-2 pl-10 pr-4 text-sm outline-none focus:border-[var(--color-ink)]"
+      />
+    </div>
+    <button
+      type="button"
+      (click)="reportsStore.cargarReportes()"
+      class="cursor-pointer rounded-full border border-[var(--color-line)] bg-white px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition hover:border-[var(--color-ink)]"
+    >
+      Actualizar
+    </button>
+  </div>
+
+  @if (reportsStore.error(); as errorMsg) {
+    <div
+      role="alert"
+      class="mb-6 rounded-2xl border border-[#F2C8CC] bg-[var(--color-danger-soft)] px-5 py-3.5 text-sm text-[var(--color-danger)]"
+    >
+      {{ errorMsg }}
+    </div>
+  }
+
+  <!-- Maestro - Detalle -->
+  <div class="grid grid-cols-1 gap-7 lg:grid-cols-12">
+    <!-- Grid de Ventas (8 cols) -->
+    <section class="rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-6 lg:col-span-8">
+      <div class="mb-4 flex items-center justify-between">
+        <h1 class="font-[var(--font-display)] text-lg font-extrabold text-[var(--color-ink)]">
+          Reporte de Ventas (HU-05)
+        </h1>
+        <span class="rounded-full bg-[var(--color-canvas)] px-3 py-1 text-xs font-semibold text-[var(--color-muted)]">
+          {{ reportsStore.enviosFiltrados().length }} registros
+        </span>
+      </div>
+
+      @if (reportsStore.cargando()) {
+        <p class="py-8 text-center text-sm text-[var(--color-muted)]">Cargando reporte de envíos...</p>
+      } @else if (reportsStore.enviosFiltrados().length === 0) {
+        <p class="py-8 text-center text-sm text-[var(--color-muted)]">
+          No hay ventas que coincidan con el criterio de búsqueda.
+        </p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-[var(--color-line)] text-[var(--color-muted)]">
+                <th class="py-2.5 pr-3 font-semibold">N.º Guía</th>
+                <th class="py-2.5 pr-3 font-semibold">Origen (Ciudad / Dir.)</th>
+                <th class="py-2.5 pr-3 font-semibold">Destino (Ciudad / Dir.)</th>
+                <th class="py-2.5 pr-3 font-semibold">Peso</th>
+                <th class="py-2.5 pr-3 font-semibold">Val. Declarado</th>
+                <th class="py-2.5 pr-3 font-semibold">Total</th>
+                <th class="py-2.5 font-semibold">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--color-line)] tabular-nums">
+              @for (item of reportsStore.enviosFiltrados(); track item.numeroRemesa) {
+                <tr
+                  (click)="reportsStore.seleccionarEnvio(item.numeroRemesa)"
+                  class="cursor-pointer transition hover:bg-[var(--color-canvas)]/70"
+                  [class.bg-[var(--color-brand-soft)]/50]="reportsStore.detalleSeleccionado()?.numeroRemesa === item.numeroRemesa"
+                >
+                  <td class="py-3 pr-3 font-mono font-bold text-[var(--color-ink)]">
+                    {{ item.numeroRemesa }}
+                  </td>
+                  <td class="py-3 pr-3">
+                    <span class="block font-semibold text-[var(--color-ink)]">{{ item.ciudadOrigen }}</span>
+                    <span class="block text-[11px] text-[var(--color-muted)]">{{ item.direccionOrigen }}</span>
+                  </td>
+                  <td class="py-3 pr-3">
+                    <span class="block font-semibold text-[var(--color-ink)]">{{ item.ciudadDestino }}</span>
+                    <span class="block text-[11px] text-[var(--color-muted)]">{{ item.direccionDestino }}</span>
+                  </td>
+                  <td class="py-3 pr-3 font-medium">{{ item.pesoKg | number: '1.2-2' }} kg</td>
+                  <td class="py-3 pr-3">
+                    {{ item.valorDeclaradoCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+                  </td>
+                  <td class="py-3 pr-3 font-bold text-[var(--color-ink)]">
+                    {{ item.totalPagadoCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+                  </td>
+                  <td class="py-3">
+                    <div class="flex gap-1.5" (click)="$event.stopPropagation()">
+                      <button
+                        type="button"
+                        (click)="reportsStore.abrirImpresion(item.numeroRemesa, 'remesa')"
+                        class="cursor-pointer rounded-full border border-[var(--color-line)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ink)] transition hover:border-[var(--color-ink)]"
+                      >
+                        Imprimir Guía
+                      </button>
+                      <button
+                        type="button"
+                        (click)="reportsStore.abrirImpresion(item.numeroRemesa, 'factura')"
+                        class="cursor-pointer rounded-full bg-[var(--color-brand)] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[var(--color-brand-dark)]"
+                      >
+                        Imprimir Factura
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- Panel Inspector Lateral (4 cols) -->
+    <aside class="rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-6 lg:col-span-4">
+      @if (reportsStore.detalleSeleccionado(); as det) {
+        <div class="mb-4 flex items-start justify-between gap-2">
+          <div>
+            <span class="rounded-full bg-[var(--color-brand-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-brand)]">
+              Inspector en Vivo
+            </span>
+            <h2 class="mt-1.5 font-[var(--font-display)] text-lg font-extrabold">
+              Remesa #{{ det.numeroRemesa }}
+            </h2>
+          </div>
+          <span class="text-xs font-semibold text-[var(--color-muted)]">
+            {{ det.factura.numeroFactura }}
+          </span>
+        </div>
+
+        <div class="mb-4 h-[210px] overflow-hidden rounded-2xl">
+          <app-colombia-map
+            modo="ruta_activa"
+            [ciudadOrigen]="det.remitente.nombreCiudad"
+            [ciudadDestino]="det.destinatario.nombreCiudad"
+          />
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div class="rounded-xl bg-[var(--color-canvas)] p-3">
+            <span class="block font-semibold text-[var(--color-muted)]">Remitente (Titular Factura)</span>
+            <strong class="text-sm text-[var(--color-ink)]">{{ det.remitente.nombreCompleto }}</strong>
+            <span class="block text-[var(--color-muted)]">
+              {{ det.remitente.nombreCiudad }} · {{ det.remitente.direccion }}
+            </span>
+          </div>
+
+          <div class="rounded-xl bg-[var(--color-canvas)] p-3">
+            <span class="block font-semibold text-[var(--color-muted)]">Destinatario</span>
+            <strong class="text-sm text-[var(--color-ink)]">{{ det.destinatario.nombreCompleto }}</strong>
+            <span class="block text-[var(--color-muted)]">
+              {{ det.destinatario.nombreCiudad }} · {{ det.destinatario.direccion }}
+            </span>
+          </div>
+
+          <div class="flex gap-2 pt-2">
+            <button
+              type="button"
+              (click)="reportsStore.abrirImpresion(det.numeroRemesa, 'remesa')"
+              class="flex-1 cursor-pointer rounded-full border border-[var(--color-line)] bg-white py-2 text-xs font-semibold text-[var(--color-ink)] transition hover:border-[var(--color-ink)]"
+            >
+              Imprimir Guía
+            </button>
+            <button
+              type="button"
+              (click)="reportsStore.abrirImpresion(det.numeroRemesa, 'factura')"
+              class="flex-1 cursor-pointer rounded-full bg-[var(--color-brand)] py-2 text-xs font-semibold text-white transition hover:bg-[var(--color-brand-dark)]"
+            >
+              Imprimir Factura
+            </button>
+          </div>
+        </div>
+      } @else {
+        <p class="py-12 text-center text-sm text-[var(--color-muted)]">
+          Selecciona una fila del reporte para inspeccionar su ruta y comprobantes.
+        </p>
+      }
+    </aside>
+  </div>
+
+  @if (reportsStore.documentoImpresion(); as tipoDoc) {
+    @if (reportsStore.detalleSeleccionado(); as detalleImp) {
+      <app-print-dialog-modal
+        [envio]="detalleImp"
+        [tipo]="tipoDoc"
+        (cerrar)="reportsStore.cerrarImpresion()"
+      />
+    }
+  }
+</div>

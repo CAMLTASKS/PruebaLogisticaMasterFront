@@ -62,7 +62,16 @@
 }
 
 @media print {
+  body {
+    background: #ffffff !important;
+  }
+
   .no-print {
     display: none !important;
+  }
+
+  .print-sheet.thermal-80 {
+    width: 80mm !important;
+    max-width: 80mm !important;
   }
 }

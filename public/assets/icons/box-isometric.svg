@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 165" fill="none">
+  <ellipse cx="104" cy="144" rx="68" ry="14" fill="#C4AD93" opacity="0.32"/>
+  <polygon points="100,22 178,50 100,82 22,50" fill="#E3BC91"/>
+  <polygon points="22,50 100,82 100,146 22,114" fill="#CFA173"/>
+  <polygon points="100,82 178,50 178,114 100,146" fill="#BA8B5C"/>
+  <polygon points="62,36 78,30 140,56 124,62" fill="#2F62B5"/>
+  <polygon points="62,67 78,73 78,94 62,88" fill="#E54522"/>
+  <polygon points="48,47 74,38 92,45 66,54" fill="#FFFFFF"/>
+  <g transform="translate(36, 90) skewY(22)">
+    <text x="0" y="12" fill="#4A331F" font-size="12" font-weight="800" font-family="sans-serif">INTER</text>
+    <text x="0" y="21" fill="#6E4E31" font-size="6.5" font-weight="700" font-family="sans-serif">RAPIDÍSIMO</text>
+  </g>
+</svg>
