@@ -46,6 +46,7 @@ export class ShipmentStore {
   private readonly _ultimoEnvio = signal<EnvioRegistrado | null>(null);
   private readonly _alertaModal = signal<AlertaRestriccionOperativa | null>(null);
   private readonly _ultimaFirmaAlerta = signal<string | null>(null);
+  private _claveIdempotenciaActiva: string | null = null;
 
   /** Señales de entrada dimensional y financiera para pre-cálculo reactivo. */
   readonly largoM = signal<number>(0);
@@ -274,16 +275,21 @@ export class ShipmentStore {
   }
 
   /**
-   * Envía la admisión al backend, almacena el resultado confirmado y refresca el TrackingStore.
+   * Envía la admisión al backend con clave Idempotency-Key, almacena el resultado confirmado y refresca el TrackingStore.
    */
   registrarEnvio(solicitud: CrearEnvioSolicitud, alCompletar?: (creado: EnvioRegistrado) => void): void {
-    if (this.volumenExcedido() || this.valorDeclaradoExcedido()) return;
+    if (this._enviando() || this.volumenExcedido() || this.valorDeclaradoExcedido()) return;
+
+    if (!this._claveIdempotenciaActiva) {
+      this._claveIdempotenciaActiva = crypto.randomUUID();
+    }
 
     this._enviando.set(true);
     this._errorEnvio.set(null);
 
-    this.shipmentApi.crear(solicitud).subscribe({
+    this.shipmentApi.crear(solicitud, this._claveIdempotenciaActiva).subscribe({
       next: (creado) => {
+        this._claveIdempotenciaActiva = null;
         this._enviando.set(false);
         this._ultimoEnvio.set(creado);
         this.trackingStore.cargarEnvios();
@@ -304,6 +310,7 @@ export class ShipmentStore {
    * Limpia el último envío confirmado y reinicia las señales de liquidación para una nueva venta.
    */
   reiniciarAdmision(): void {
+    this._claveIdempotenciaActiva = null;
     this._ultimoEnvio.set(null);
     this._errorEnvio.set(null);
     this._alertaModal.set(null);

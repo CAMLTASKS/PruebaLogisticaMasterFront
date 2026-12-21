@@ -7,6 +7,7 @@ import {
   CrearUsuarioSolicitud,
   ParametroTarifarioAdmin,
   RangoAdmin,
+  RegistroAuditoria,
   UsuarioAdmin
 } from '../domain/models/admin.model';
 import { AdminApiService } from '../infrastructure/admin-api.service';
@@ -22,6 +23,7 @@ export class AdminStore {
   private readonly _parametros = signal<readonly ParametroTarifarioAdmin[]>([]);
   private readonly _rangos = signal<readonly RangoAdmin[]>([]);
   private readonly _usuarios = signal<readonly UsuarioAdmin[]>([]);
+  private readonly _auditoria = signal<readonly RegistroAuditoria[]>([]);
   private readonly _cargando = signal<boolean>(false);
   private readonly _guardando = signal<boolean>(false);
   private readonly _error = signal<string | null>(null);
@@ -34,6 +36,9 @@ export class AdminStore {
 
   /** Usuarios registrados en la plataforma. */
   readonly usuarios = this._usuarios.asReadonly();
+
+  /** Registros inmutables de auditoría. */
+  readonly auditoria = this._auditoria.asReadonly();
 
   /** Indica si se están cargando los catálogos administrativos. */
   readonly cargando = this._cargando.asReadonly();
@@ -52,12 +57,14 @@ export class AdminStore {
     forkJoin({
       parametros: this.adminApi.listarParametros(),
       rangos: this.adminApi.listarRangos(),
-      usuarios: this.adminApi.listarUsuarios()
+      usuarios: this.adminApi.listarUsuarios(),
+      auditoria: this.adminApi.listarAuditoria(100)
     }).subscribe({
-      next: ({ parametros, rangos, usuarios }) => {
+      next: ({ parametros, rangos, usuarios, auditoria }) => {
         this._parametros.set(parametros);
         this._rangos.set(rangos);
         this._usuarios.set(usuarios);
+        this._auditoria.set(auditoria);
         this._cargando.set(false);
       },
       error: () => {

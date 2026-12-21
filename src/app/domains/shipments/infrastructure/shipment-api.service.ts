@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/constants/api.constants';
@@ -49,9 +49,14 @@ export class ShipmentApiService {
 
   /**
    * Registra un nuevo envío en el backend (recalcula en dominio y emite consecutivo y factura).
+   * Envía encabezado Idempotency-Key para evitar remesas duplicadas ante doble clic o reintentos.
    */
-  crear(solicitud: CrearEnvioSolicitud): Observable<EnvioRegistrado> {
-    return this.http.post<EnvioRegistrado>(this.baseUrl, solicitud);
+  crear(solicitud: CrearEnvioSolicitud, claveIdempotencia?: string): Observable<EnvioRegistrado> {
+    const headers = claveIdempotencia
+      ? new HttpHeaders({ 'Idempotency-Key': claveIdempotencia })
+      : undefined;
+
+    return this.http.post<EnvioRegistrado>(this.baseUrl, solicitud, { headers });
   }
 
   /**

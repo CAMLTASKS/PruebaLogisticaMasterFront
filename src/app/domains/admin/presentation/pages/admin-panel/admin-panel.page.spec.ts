@@ -42,6 +42,7 @@ describe('AdminPanelPage', () => {
         activo: true
       }
     ]),
+    auditoria: signal([]),
     cargando: signal(false),
     guardando: signal(false),
     error: signal<string | null>(null),

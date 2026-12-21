@@ -344,6 +344,38 @@ export class TrackingStore {
     this.actualizarSeguimiento(siguiente);
   }
 
+  /**
+   * Aplica una actualización recibida en tiempo real vía SignalR sin recargar la página.
+   */
+  aplicarActualizacionTiempoReal(envio: EnvioRegistrado, esNuevo: boolean): void {
+    const resumen: ResumenEnvio = {
+      numeroRemesa: envio.numeroRemesa,
+      ciudadOrigen: envio.remitente.nombreCiudad,
+      direccionOrigen: envio.remitente.direccion,
+      ciudadDestino: envio.destinatario.nombreCiudad,
+      direccionDestino: envio.destinatario.direccion,
+      pesoKg: envio.pesoKg,
+      volumenM3: envio.volumenM3,
+      valorDeclaradoCop: envio.valorDeclaradoCop,
+      totalPagadoCop: envio.liquidacion.totalCop,
+      fechaCreacionUtc: envio.fechaCreacionUtc,
+      estadoLogistico: envio.estadoLogistico
+    };
+
+    this._envios.update((lista) => {
+      const existe = lista.some((e) => e.numeroRemesa === envio.numeroRemesa);
+      if (existe) {
+        return lista.map((e) => (e.numeroRemesa === envio.numeroRemesa ? resumen : e));
+      }
+      return esNuevo ? [resumen, ...lista] : lista;
+    });
+
+    this.actualizarMapaEtapa(envio.numeroRemesa, envio.estadoLogistico ?? 'Admitido');
+    if (this._detalleActivo()?.numeroRemesa === envio.numeroRemesa) {
+      this._detalleActivo.set(envio);
+    }
+  }
+
   private hidratarEtapasDesdeLista(elementos: readonly ResumenEnvio[]): void {
     this._etapasPorRemesa.update((actual) => {
       const siguiente = { ...actual };

@@ -16,7 +16,7 @@ import {
 } from '../../../domain/models/admin.model';
 
 /** Pestaña activa del panel administrativo. */
-export type PestanaAdmin = 'parametros' | 'rangos' | 'usuarios';
+export type PestanaAdmin = 'parametros' | 'rangos' | 'usuarios' | 'auditoria';
 
 /**
  * Panel administrativo exclusivo para Coordinadores Logísticos.

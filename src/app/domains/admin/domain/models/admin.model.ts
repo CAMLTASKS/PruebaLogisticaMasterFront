@@ -51,3 +51,16 @@ export interface ActualizarUsuarioEstadoSolicitud {
   readonly rol: string;
   readonly activo: boolean;
 }
+
+/** Registro inmutable de la bitácora de auditoría. */
+export interface RegistroAuditoria {
+  readonly id: string;
+  readonly usuarioId: string;
+  readonly nombreUsuario: string;
+  readonly entidad: string;
+  readonly identificadorEntidad: string;
+  readonly accion: string;
+  readonly valorAnterior: string | null;
+  readonly valorNuevo: string;
+  readonly fechaUtc: string;
+}

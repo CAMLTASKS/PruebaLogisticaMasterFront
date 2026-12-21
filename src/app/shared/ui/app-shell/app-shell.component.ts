@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { TrackingRealtimeService } from '../../../domains/shipments/infrastructure/tracking-realtime.service';
 import { NavbarComponent } from '../navbar/navbar.component';
 
 /**
@@ -11,4 +12,14 @@ import { NavbarComponent } from '../navbar/navbar.component';
   templateUrl: './app-shell.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class AppShellComponent {}
+export class AppShellComponent implements OnInit, OnDestroy {
+  private readonly realtimeService = inject(TrackingRealtimeService);
+
+  ngOnInit(): void {
+    this.realtimeService.conectar();
+  }
+
+  ngOnDestroy(): void {
+    this.realtimeService.desconectar();
+  }
+}

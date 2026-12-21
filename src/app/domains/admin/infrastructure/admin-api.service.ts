@@ -9,6 +9,7 @@ import {
   CrearUsuarioSolicitud,
   ParametroTarifarioAdmin,
   RangoAdmin,
+  RegistroAuditoria,
   UsuarioAdmin
 } from '../domain/models/admin.model';
 
@@ -59,5 +60,10 @@ export class AdminApiService {
     solicitud: ActualizarUsuarioEstadoSolicitud
   ): Observable<UsuarioAdmin> {
     return this.http.patch<UsuarioAdmin>(`${this.baseUrl}/users/${id}`, solicitud);
+  }
+
+  /** Consulta los registros recientes de la bitácora inmutable de auditoría. */
+  listarAuditoria(limite = 100): Observable<readonly RegistroAuditoria[]> {
+    return this.http.get<readonly RegistroAuditoria[]>(`${this.baseUrl}/audit-logs?limite=${limite}`);
   }
 }

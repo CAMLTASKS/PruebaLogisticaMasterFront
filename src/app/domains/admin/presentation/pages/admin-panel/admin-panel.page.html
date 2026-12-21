@@ -75,6 +75,20 @@
     >
       Usuarios y Roles ({{ adminStore.usuarios().length }})
     </button>
+
+    <button
+      type="button"
+      (click)="seleccionarPestana('auditoria')"
+      class="rounded-[10px] px-4 py-2 text-[13px] font-semibold transition"
+      [class.bg-[var(--color-ink)]]="pestanaActiva() === 'auditoria'"
+      [class.text-white]="pestanaActiva() === 'auditoria'"
+      [class.bg-[var(--color-surface)]]="pestanaActiva() !== 'auditoria'"
+      [class.text-[var(--color-muted)]]="pestanaActiva() !== 'auditoria'"
+      [class.border]="pestanaActiva() !== 'auditoria'"
+      [class.border-[var(--color-line)]]="pestanaActiva() !== 'auditoria'"
+    >
+      Auditoría ({{ adminStore.auditoria().length }})
+    </button>
   </nav>
 
   @if (pestanaActiva() === 'parametros') {
@@ -388,5 +402,65 @@
         </div>
       </section>
     </div>
+  }
+
+  @if (pestanaActiva() === 'auditoria') {
+    <section class="overflow-hidden rounded-[16px] border border-[var(--color-line)] bg-[var(--color-surface)]">
+      <div class="border-b border-[var(--color-line)] px-6 py-4">
+        <h2 class="font-[var(--font-display)] text-base font-bold text-[var(--color-ink)]">
+          Bitácora de Auditoría Inmutable (audit_logs)
+        </h2>
+        <p class="mt-0.5 text-[12px] text-[var(--color-muted)]">
+          Trazabilidad de quién (NameIdentifier), qué entidad, valor anterior, valor nuevo y marca UTC.
+        </p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-[13px]">
+          <thead class="bg-[var(--color-canvas)] text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted)]">
+            <tr>
+              <th class="px-5 py-3">Fecha UTC</th>
+              <th class="px-5 py-3">Actor</th>
+              <th class="px-5 py-3">Acción / Entidad</th>
+              <th class="px-5 py-3">Valor Anterior</th>
+              <th class="px-5 py-3">Valor Nuevo</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--color-line)]">
+            @for (log of adminStore.auditoria(); track log.id) {
+              <tr class="hover:bg-[var(--color-canvas)]/50">
+                <td class="px-5 py-3.5 text-[12px] text-[var(--color-muted)]">
+                  {{ log.fechaUtc | date:'dd/MM/yyyy HH:mm:ss' }}
+                </td>
+                <td class="px-5 py-3.5">
+                  <div class="font-semibold text-[var(--color-ink)]">{{ log.nombreUsuario }}</div>
+                  <div class="font-mono text-[11px] text-[var(--color-muted)]">{{ log.usuarioId }}</div>
+                </td>
+                <td class="px-5 py-3.5">
+                  <span class="rounded-full bg-[var(--color-brand-soft)] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[var(--color-brand)]">
+                    {{ log.accion }}
+                  </span>
+                  <div class="mt-1 font-mono text-[11px] text-[var(--color-muted)]">
+                    {{ log.entidad }} · {{ log.identificadorEntidad }}
+                  </div>
+                </td>
+                <td class="px-5 py-3.5 font-mono text-[12px] text-[var(--color-muted)]">
+                  {{ log.valorAnterior ?? '—' }}
+                </td>
+                <td class="px-5 py-3.5 font-mono text-[12px] font-semibold text-[var(--color-ink)]">
+                  {{ log.valorNuevo }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="px-5 py-8 text-center text-[13px] text-[var(--color-muted)]">
+                  No hay registros de auditoría todavía.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
   }
 </div>
